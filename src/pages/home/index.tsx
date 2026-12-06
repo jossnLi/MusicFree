@@ -194,7 +194,8 @@ export default function HomeScreen() {
                 title={t('home.library')}
                 large
                 leading={{
-                    icon: 'settings',
+                    // 图标沿用菜单键（用户看着是菜单，行为是唯一的归宿：设置页）
+                    icon: 'menu',
                     label: t('settings.title'),
                     onPress: () => navigation.navigate('Settings'),
                 }}
