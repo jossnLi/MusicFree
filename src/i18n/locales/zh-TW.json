@@ -903,11 +903,11 @@
         }
     },
     "appearance": {
-        "title": "外觀與主題",
+        "title": "外觀",
         "theme": {
             "section": "主題",
-            "builtinLight": "淺色",
-            "builtinDark": "深色",
+            "builtinLight": "晨霧",
+            "builtinDark": "夜航",
             "create": "新增主題",
             "createTitle": "新增主題",
             "defaultName": "我的主題",
@@ -921,11 +921,14 @@
             "deleteTitle": "刪除主題",
             "deleteConfirm": "刪除「{name}」？它的背景圖片會一併刪除。",
             "limitReached": "最多只能建立 {count} 個主題",
-            "nameRequired": "主題名稱不能為空"
+            "nameRequired": "主題名稱不能為空",
+            "statusInUse": "使用中",
+            "statusDay": "日間",
+            "statusNight": "夜間"
         },
         "mode": {
-            "section": "模式",
-            "followSystem": "跟隨系統",
+            "section": "系統",
+            "followSystem": "跟隨系統外觀",
             "followSystemHint": "日間與夜間自動切換到各自綁定的主題",
             "dayTheme": "日間主題",
             "nightTheme": "夜間主題"

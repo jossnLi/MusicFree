@@ -1,9 +1,26 @@
+/**
+ * 主题网格：内置主题 + 用户主题 + 新建入口，两列等宽方卡，点选即生效、长按开菜单
+ *
+ * 手机固定两列（方卡在 342 的内容宽里各占 163，读得清色块也点得准）；
+ * 平板把网格坐在限宽的阅读列里，按量到的列宽决定加几列，不按窗口宽（否则 1280 的窗口
+ * 会往 680 的列里塞六列）。新建卡排在末尾，与主题卡同一套方格，不另起一种形状。
+ */
+import { useAtomValue } from 'jotai';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { borderWidth, layout, radius, space, useColors } from '@/design';
+import {
+    borderWidth,
+    layout,
+    opacity,
+    radius,
+    resolveSelectedPackId,
+    space,
+    systemColorSchemeAtom,
+    useColors,
+} from '@/design';
 import {
     gridColumnsForAvailable,
     useGridColumns,
@@ -13,13 +30,8 @@ import { useT } from '@/i18n';
 
 import { themePackName } from '../lib/themePackName';
 
-import {
-    THEME_PACK_CARD_HEIGHT,
-    ThemePackCard,
-    type ThemePackBadge,
-} from './ThemePackCard';
+import { ThemePackCard, type ThemePackStatus } from './ThemePackCard';
 
-import type { IconName } from '@/components/ui/icons.generated';
 import type { ThemePack, ThemeSelection } from '@/core/theme';
 
 interface ThemePackGridProps {
@@ -31,10 +43,11 @@ interface ThemePackGridProps {
     onCreate(): void;
 }
 
-/** 主题卡的理想格宽：手机上算出来恰好是三列（适配前的硬编码值） */
-const THEME_CARD_IDEAL_WIDTH = 120;
+/** 主题卡的理想格宽：手机上算出来正好两列 */
+const THEME_CARD_IDEAL_WIDTH = 180;
+const COLUMN_GAP = space.lg;
+const ROW_GAP = space.xl;
 
-/** 主题网格：内置 + 用户主题 + 新建入口；点选即用、长按开菜单 */
 function ThemePackGrid({
     packs,
     selection,
@@ -42,129 +55,118 @@ function ThemePackGrid({
     onOpenMenu,
     onCreate,
 }: ThemePackGridProps) {
-    // 等权卡片：宽屏加列铺满；手机上算出来仍是三列
-    const windowColumns = useGridColumns(THEME_CARD_IDEAL_WIDTH, 3);
+    const windowColumns = useGridColumns(THEME_CARD_IDEAL_WIDTH, 2);
     const layoutClass = useLayoutClass();
-
     const colors = useColors();
     const t = useT();
+    // 正在生效的是哪套：跟随系统时随系统明暗切换，主色环只套在这一张上——
+    // 两个槽都描环会让「现在是哪套」看不出重点
+    const systemScheme = useAtomValue(systemColorSchemeAtom);
+    const activePackId = resolveSelectedPackId(selection, systemScheme);
     const [gridWidth, setGridWidth] = useState(0);
-    // 三列定宽：百分比宽度与 gap 混用在 RN 上取整不稳，实测容器宽再均分。
-    // onLayout 量的是含内边距的外框，必须先扣掉两侧 gutter 才是可放卡片的内容宽——
-    // 少扣这一段，三张卡加间距就会超出内容区、被挤成一行两张。
-    // 再向下取整，免得亚像素余量让第三张换行
-    const contentWidth = gridWidth - layout.screenGutter * 2;
-    // 平板上网格坐在限宽的阅读列里，列数得按量到的列宽算、不能按窗口宽（否则 1280 宽的
-    // 窗口会往 680 的列里塞十列）；手机沿用按窗口算的旧路径，结果与今天一致
+    // 量到的宽度就是可放卡片的宽度（页面把 gutter 交给网格自己给），故不再扣内距；
+    // 向下取整免得亚像素余量把最后一列挤到下一行
     const columns =
-        layoutClass !== 'phone' && contentWidth > 0
-            ? gridColumnsForAvailable(contentWidth, THEME_CARD_IDEAL_WIDTH, 3)
+        layoutClass !== 'phone' && gridWidth > 0
+            ? gridColumnsForAvailable(gridWidth, THEME_CARD_IDEAL_WIDTH, 2)
             : windowColumns;
     const cardWidth =
-        contentWidth > 0
-            ? Math.floor((contentWidth - space.sm * (columns - 1)) / columns)
+        gridWidth > 0
+            ? Math.floor((gridWidth - COLUMN_GAP * (columns - 1)) / columns)
             : undefined;
 
     return (
-        <View
-            style={styles.grid}
-            onLayout={event => setGridWidth(event.nativeEvent.layout.width)}
-        >
-            {cardWidth === undefined
-                ? null
-                : packs.map(pack => {
-                      const badges = badgesOf(selection, pack.id);
-                      const name = themePackName(pack, t);
-                      return (
-                          <ThemePackCard
-                              key={pack.id}
-                              pack={pack}
-                              name={name}
-                              width={cardWidth}
-                              badges={badges}
-                              badgeIcon={badgeIcon(badges)}
-                              onPress={() => onSelect(pack.id)}
-                              onLongPress={() => onOpenMenu(pack.id)}
-                              accessibilityLabel={t(
-                                  'appearance.a11y.themePack',
-                                  {
-                                      name,
-                                      binding: bindingLabel(badges, t),
-                                  },
-                              )}
-                          />
-                      );
-                  })}
-            {cardWidth === undefined ? null : (
-                <Pressable
-                    onPress={onCreate}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('appearance.theme.create')}
-                    style={[
-                        styles.createCard,
-                        {
-                            width: cardWidth,
-                            borderColor: colors.border,
-                        },
-                    ]}
-                >
-                    <Icon name="plus" size="md" color="primary" />
-                    <Text size="sm" weight="medium" color="primary">
-                        {t('appearance.theme.create')}
-                    </Text>
-                </Pressable>
-            )}
+        <View style={styles.wrap}>
+            <View
+                style={styles.grid}
+                onLayout={event => setGridWidth(event.nativeEvent.layout.width)}
+            >
+                {cardWidth === undefined
+                    ? null
+                    : packs.map(pack => {
+                          const status = statusOf(
+                              selection,
+                              pack.id,
+                              activePackId,
+                          );
+                          const name = themePackName(pack, t);
+                          return (
+                              <ThemePackCard
+                                  key={pack.id}
+                                  pack={pack}
+                                  name={name}
+                                  status={status}
+                                  width={cardWidth}
+                                  onPress={() => onSelect(pack.id)}
+                                  onLongPress={() => onOpenMenu(pack.id)}
+                                  accessibilityLabel={t(
+                                      'appearance.a11y.themePack',
+                                      {
+                                          name,
+                                          binding: bindingLabel(
+                                              selection,
+                                              pack.id,
+                                              t,
+                                          ),
+                                      },
+                                  )}
+                              />
+                          );
+                      })}
+            </View>
+            {/* 新建走一条虚线窄行：不与主题卡争同一格视觉重量，主题墙也保持纯卡片 */}
+            <Pressable
+                onPress={onCreate}
+                accessibilityRole="button"
+                accessibilityLabel={t('appearance.theme.create')}
+                style={({ pressed }) => [
+                    styles.create,
+                    { borderColor: colors.border },
+                    pressed ? styles.createPressed : null,
+                ]}
+            >
+                <Icon name="plus" size="md" color="primary" />
+                <Text size="md" weight="medium" color="primary">
+                    {t('appearance.theme.create')}
+                </Text>
+            </Pressable>
         </View>
     );
 }
 
-function badgesOf(
+/** 卡片与当前选择的关系：正在生效的那套独享主色环，另一槽只报时段 */
+function statusOf(
     selection: ThemeSelection,
     packId: string,
-): readonly ThemePackBadge[] {
-    if (selection.kind === 'fixed') {
-        return selection.packId === packId ? ['current'] : [];
+    activePackId: string,
+): ThemePackStatus {
+    if (packId === activePackId) {
+        return 'inUse';
     }
-    const badges: ThemePackBadge[] = [];
-    if (selection.dayPackId === packId) {
-        badges.push('day');
+    if (selection.kind === 'system') {
+        if (selection.dayPackId === packId) {
+            return 'day';
+        }
+        if (selection.nightPackId === packId) {
+            return 'night';
+        }
     }
-    if (selection.nightPackId === packId) {
-        badges.push('night');
-    }
-    return badges;
+    return 'none';
 }
 
-/**
- * 徽标图标：固定模式用勾，跟随系统时用日 / 月
- * 日夜绑同一套时合成一个 `sun-moon`——两个字形并排在 20dp 的药丸里太挤，
- * 而复用勾会抹掉「它绑在两个槽上」这个信息，用户接下来要改其中一个槽时正需要它
- */
-function badgeIcon(badges: readonly ThemePackBadge[]): IconName | undefined {
-    if (badges.includes('current')) {
-        return 'check';
-    }
-    const day = badges.includes('day');
-    const night = badges.includes('night');
-    if (day && night) {
-        return 'sun-moon';
-    }
-    if (day) {
-        return 'sun';
-    }
-    return night ? 'moon' : undefined;
-}
-
-/** 徽标语义交给读屏：图标本身读不出来，绑定关系又是这张卡最要紧的信息 */
+/** 状态字是给人看的，读屏读的是整卡名称：这里的绑定关系要拼进 accessibilityLabel */
 function bindingLabel(
-    badges: readonly ThemePackBadge[],
+    selection: ThemeSelection,
+    packId: string,
     t: ReturnType<typeof useT>,
 ): string {
-    if (badges.includes('current')) {
-        return t('appearance.a11y.bindingCurrent');
+    if (selection.kind === 'fixed') {
+        return selection.packId === packId
+            ? t('appearance.a11y.bindingCurrent')
+            : '';
     }
-    const day = badges.includes('day');
-    const night = badges.includes('night');
+    const day = selection.dayPackId === packId;
+    const night = selection.nightPackId === packId;
     if (day && night) {
         return t('appearance.a11y.bindingBoth');
     }
@@ -175,21 +177,29 @@ function bindingLabel(
 }
 
 const styles = StyleSheet.create({
+    wrap: {
+        paddingHorizontal: layout.screenGutter,
+        gap: space.md,
+    },
     grid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: space.sm,
-        paddingHorizontal: layout.screenGutter,
+        columnGap: COLUMN_GAP,
+        rowGap: ROW_GAP,
     },
-    createCard: {
-        // 与主题卡共用同一个高度常量；早先用 aspectRatio 反推，列宽一变就对不上
-        height: THEME_PACK_CARD_HEIGHT,
-        borderRadius: radius.md,
-        borderWidth: borderWidth.hairline,
-        borderStyle: 'dashed',
+    // 虚线窄行：高度取命中地板，读作「再加一个」而不是「这里还空着一格」
+    create: {
+        height: layout.hitTarget,
+        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.xs,
+        borderWidth: borderWidth.hairline,
+        borderStyle: 'dashed',
+        borderRadius: radius.xl,
+    },
+    createPressed: {
+        opacity: opacity.pressed,
     },
 });
 

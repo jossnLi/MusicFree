@@ -954,8 +954,8 @@
         "title": "Appearance",
         "theme": {
             "section": "Themes",
-            "builtinLight": "Light",
-            "builtinDark": "Dark",
+            "builtinLight": "Morning Mist",
+            "builtinDark": "Night Flight",
             "create": "New theme",
             "createTitle": "New theme",
             "defaultName": "My theme",
@@ -969,11 +969,14 @@
             "deleteTitle": "Delete theme",
             "deleteConfirm": "Delete “{name}”? Its background image will be removed too.",
             "limitReached": "You can create at most {count} themes",
-            "nameRequired": "Theme name cannot be empty"
+            "nameRequired": "Theme name cannot be empty",
+            "statusInUse": "In use",
+            "statusDay": "Day",
+            "statusNight": "Night"
         },
         "mode": {
-            "section": "Mode",
-            "followSystem": "Follow system",
+            "section": "System",
+            "followSystem": "Follow system appearance",
             "followSystemHint": "Switch between the themes bound to day and night",
             "dayTheme": "Day theme",
             "nightTheme": "Night theme"

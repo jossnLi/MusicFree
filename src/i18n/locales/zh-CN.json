@@ -903,11 +903,11 @@
         }
     },
     "appearance": {
-        "title": "外观与主题",
+        "title": "外观",
         "theme": {
             "section": "主题",
-            "builtinLight": "浅色",
-            "builtinDark": "深色",
+            "builtinLight": "晨雾",
+            "builtinDark": "夜航",
             "create": "新建主题",
             "createTitle": "新建主题",
             "defaultName": "我的主题",
@@ -921,11 +921,14 @@
             "deleteTitle": "删除主题",
             "deleteConfirm": "删除「{name}」？它的背景图片会一并删除。",
             "limitReached": "最多只能创建 {count} 个主题",
-            "nameRequired": "主题名称不能为空"
+            "nameRequired": "主题名称不能为空",
+            "statusInUse": "使用中",
+            "statusDay": "日间",
+            "statusNight": "夜间"
         },
         "mode": {
-            "section": "模式",
-            "followSystem": "跟随系统",
+            "section": "系统",
+            "followSystem": "跟随系统外观",
             "followSystemHint": "日间与夜间自动切换到各自绑定的主题",
             "dayTheme": "日间主题",
             "nightTheme": "夜间主题"

@@ -1,215 +1,241 @@
+/**
+ * 主题卡：一张「这套主题长什么样」的微缩色块图 + 名称行
+ *
+ * 卡片本体就是预览——底色取该主题自己解析出的 background，选中时套一圈 2dp 主色环，
+ * 名称行右侧跟状态（使用中 / 日间 / 夜间）。有壁纸的主题直接铺壁纸、不再压色块：
+ * 壁纸本身就是这套主题的辨识物，压几条上去只是把它糊住。
+ *
+ * 预览里的三根条（强调色一条 + 两根次级灰）是这套配色的一次性采样：
+ * 屏幕上看不到真内容，但能读出「亮底还是暗底、强调色是哪个」。
+ */
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { Icon } from '@/components/ui/Icon';
+import { usePressAnimation } from '@/components/hooks/usePressAnimation';
 import { Image } from '@/components/ui/Image';
 import { Text } from '@/components/ui/Text';
 import { resolveBackgroundImageUri } from '@/core/theme';
 import {
     borderWidth,
-    fontSize,
-    lineHeightMultiplier,
+    pressScale,
     radius,
     resolveThemeColors,
     space,
     useColors,
 } from '@/design';
+import { useT } from '@/i18n';
+import { colord } from '@/utils/color';
 
-import type { IconName } from '@/components/ui/icons.generated';
 import type { ThemePack } from '@/core/theme';
 
-/** 卡片右上角的绑定标记：当前 / 日间 / 夜间 */
-type ThemePackBadge = 'current' | 'day' | 'night';
+/** 这张卡与当前选择的关系：决定主色环与名称行右侧的状态字 */
+type ThemePackStatus = 'none' | 'inUse' | 'day' | 'night';
 
 interface ThemePackCardProps {
     pack: ThemePack;
     /** 显示名：内置主题由调用方给已翻译文案 */
     name: string;
+    status: ThemePackStatus;
+    /** 卡片外框边长（正方形） */
     width: number;
-    badges: readonly ThemePackBadge[];
-    /** 角标图标；日夜绑同一套时由调用方合成一个字形 */
-    badgeIcon?: IconName;
     onPress(): void;
     onLongPress(): void;
     accessibilityLabel: string;
 }
 
-/**
- * 卡片总高定死：新建卡要与它严丝合缝地并排，而卡片高度不该随列宽变
- * = 上下内边距 + 缩览 + 间距 + 一行名称（行高显式给定，不吃字体度量的差异）
- */
-const NAME_LINE_HEIGHT = Math.round(fontSize.sm * lineHeightMultiplier.normal);
-const THEME_PACK_CARD_HEIGHT =
-    space.xs * 3 + 92 + NAME_LINE_HEIGHT + borderWidth.hairline * 2;
+/** 环宽 2：比发丝线明显、又不到「选中框」那种厚重感 */
+const RING = 2;
+/** 预览内距与条的几何（无对应 token，属这一张卡的视觉字面量） */
+const PREVIEW_INSET = 14;
 
-/**
- * 单个主题的缩览卡：用该主题**自己**解析出的语义色画一张微缩界面
- * 有背景图时铺其烘焙位图并压同款幕布，卡片即所见
- */
 function ThemePackCard({
     pack,
     name,
+    status,
     width,
-    badges,
-    badgeIcon,
     onPress,
     onLongPress,
     accessibilityLabel,
 }: ThemePackCardProps) {
+    const t = useT();
     const colors = useColors();
-    const background = pack.background;
+    const { animatedStyle, onPressIn, onPressOut } = usePressAnimation(
+        pressScale.subtle,
+    );
     // 缩览要的是「这套主题长什么样」，与当前生效主题无关，故就地解析而非读全局；
-    // 带上控件不透明度，缩览里的顶栏条才与实机一致
+    // 带上控件不透明度，缩览里的色块才与实机一致
     const preview = resolveThemeColors(
         pack.scheme,
         pack.colors,
-        background?.surfaceOpacity ?? null,
+        pack.background?.surfaceOpacity ?? null,
     );
-    const backgroundUri = background
-        ? resolveBackgroundImageUri(background.fileName)
+    const backgroundUri = pack.background
+        ? resolveBackgroundImageUri(pack.background.fileName)
         : undefined;
-    const selected = badges.length > 0;
+    const selected = status === 'inUse';
+    const lineStrong = colord(preview.textSecondary).alpha(0.34).toRgbString();
+    const lineSoft = colord(preview.textSecondary).alpha(0.22).toRgbString();
+
     return (
         <Pressable
             onPress={onPress}
             onLongPress={onLongPress}
+            onPressIn={onPressIn}
+            onPressOut={onPressOut}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
             accessibilityState={{ selected }}
-            style={[
-                styles.card,
-                {
-                    width,
-                    backgroundColor: colors.surface,
-                    borderColor: selected ? colors.primary : colors.border,
-                },
-            ]}
+            style={{ width }}
         >
-            <View
-                style={[
-                    styles.preview,
-                    { backgroundColor: preview.background },
-                ]}
-                importantForAccessibility="no"
-            >
-                {backgroundUri ? (
-                    <>
-                        <Image
-                            source={backgroundUri}
-                            style={StyleSheet.absoluteFill}
-                            transition={0}
-                            pointerEvents="none"
-                        />
-                        <View
-                            pointerEvents="none"
-                            style={[
-                                StyleSheet.absoluteFill,
-                                {
-                                    backgroundColor: preview.background,
-                                    opacity: 1 - background!.visibility,
-                                },
-                            ]}
-                        />
-                    </>
-                ) : null}
-                {/* 有壁纸时不画这套微缩控件：壁纸本身就是这套主题的辨识物，
-                    压几条色块上去只是把它糊住。无壁纸时它们是唯一的信息来源 */}
-                {backgroundUri ? null : (
-                    <>
-                        <View
-                            style={[
-                                styles.previewBar,
-                                { backgroundColor: preview.surface },
-                            ]}
-                        />
-                        <View style={styles.previewBody}>
-                            <View
-                                style={[
-                                    styles.previewLine,
-                                    { backgroundColor: preview.text },
-                                ]}
-                            />
-                            <View
-                                style={[
-                                    styles.previewLineShort,
-                                    { backgroundColor: preview.textSecondary },
-                                ]}
-                            />
-                            <View
-                                style={[
-                                    styles.previewAccent,
-                                    { backgroundColor: preview.primary },
-                                ]}
-                            />
-                        </View>
-                    </>
-                )}
-            </View>
-            <Text
-                size="sm"
-                weight={selected ? 'bold' : 'medium'}
-                lineHeight="normal"
-                numberOfLines={1}
-                style={styles.name}
-            >
-                {name}
-            </Text>
-            {/* 语义由卡片的 accessibilityLabel 承载，图标本身是装饰性的 */}
-            {selected && badgeIcon ? (
+            <Animated.View style={animatedStyle}>
                 <View
-                    style={[styles.badge, { backgroundColor: colors.primary }]}
-                    importantForAccessibility="no"
+                    style={[
+                        styles.frame,
+                        { width, height: width },
+                        selected
+                            ? { borderColor: colors.primary }
+                            : styles.frameIdle,
+                    ]}
                 >
-                    {/* sm 而非 xs：sun 有九条射线、sun-moon 五段路径，14dp 会糊 */}
-                    <Icon name={badgeIcon} size="sm" color="onPrimary" />
+                    <View
+                        style={[
+                            styles.preview,
+                            {
+                                backgroundColor: preview.background,
+                                borderColor: colors.border,
+                            },
+                        ]}
+                        importantForAccessibility="no"
+                    >
+                        {backgroundUri ? (
+                            <>
+                                <Image
+                                    source={backgroundUri}
+                                    style={StyleSheet.absoluteFill}
+                                    transition={0}
+                                    pointerEvents="none"
+                                />
+                                <View
+                                    pointerEvents="none"
+                                    style={[
+                                        StyleSheet.absoluteFill,
+                                        {
+                                            backgroundColor: preview.background,
+                                            opacity:
+                                                1 - pack.background!.visibility,
+                                        },
+                                    ]}
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <View
+                                    style={[
+                                        styles.accent,
+                                        { backgroundColor: preview.primary },
+                                    ]}
+                                />
+                                <View
+                                    style={[
+                                        styles.line,
+                                        styles.lineMiddle,
+                                        { backgroundColor: lineStrong },
+                                    ]}
+                                />
+                                <View
+                                    style={[
+                                        styles.line,
+                                        styles.lineBottom,
+                                        { backgroundColor: lineSoft },
+                                    ]}
+                                />
+                            </>
+                        )}
+                    </View>
                 </View>
-            ) : null}
+                <View style={styles.caption}>
+                    <Text size="md" numberOfLines={1} style={styles.name}>
+                        {name}
+                    </Text>
+                    {status === 'none' ? null : (
+                        <Text
+                            size="md"
+                            color={selected ? 'primary' : 'textSecondary'}
+                            numberOfLines={1}
+                        >
+                            {statusLabel(status, t)}
+                        </Text>
+                    )}
+                </View>
+            </Animated.View>
         </Pressable>
     );
 }
 
+function statusLabel(
+    status: ThemePackStatus,
+    t: ReturnType<typeof useT>,
+): string {
+    if (status === 'inUse') {
+        return t('appearance.theme.statusInUse');
+    }
+    return status === 'day'
+        ? t('appearance.theme.statusDay')
+        : t('appearance.theme.statusNight');
+}
+
 const styles = StyleSheet.create({
-    card: {
-        height: THEME_PACK_CARD_HEIGHT,
-        padding: space.xs,
-        borderRadius: radius.md,
-        borderWidth: borderWidth.hairline,
-        gap: space.xs,
-        overflow: 'hidden',
+    // 环宽恒定、只是颜色不同：两种状态的内框尺寸一致，选中时不跳
+    frame: {
+        borderWidth: RING,
+        borderRadius: radius['2xl'] + RING,
     },
-    /** 吃掉名称行之外的全部高度：卡片定高后缩览不必再自带高度 */
+    // 未选中时环仍在（只是透明）：两种状态内框尺寸一致，选中时不跳
+    frameIdle: {
+        borderColor: 'transparent',
+    },
     preview: {
         flex: 1,
-        borderRadius: radius.sm,
+        borderRadius: radius['2xl'],
+        borderWidth: borderWidth.hairline,
         overflow: 'hidden',
     },
-    previewBar: { height: space.sm },
-    previewBody: {
-        flex: 1,
-        justifyContent: 'center',
-        gap: space.xs,
+    accent: {
+        position: 'absolute',
+        left: PREVIEW_INSET,
+        top: PREVIEW_INSET,
+        width: '46%',
+        height: 10,
+        borderRadius: radius.full,
+    },
+    line: {
+        position: 'absolute',
+        left: PREVIEW_INSET,
+        height: 6,
+        borderRadius: radius.full,
+    },
+    lineMiddle: {
+        top: '58%',
+        width: '66%',
+    },
+    lineBottom: {
+        bottom: PREVIEW_INSET,
+        width: '72%',
+    },
+    caption: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        marginTop: space.sm,
         paddingHorizontal: space.xs,
     },
-    previewLine: { width: '80%', height: 3, borderRadius: radius.full },
-    previewLineShort: { width: '55%', height: 3, borderRadius: radius.full },
-    previewAccent: {
-        width: '45%',
-        height: space.xs,
-        borderRadius: radius.full,
-        marginTop: space.xs,
-    },
-    name: { textAlign: 'center' },
-    badge: {
-        position: 'absolute',
-        top: space.sm,
-        right: space.sm,
-        // 内容恒为一个 xs 图标，故定死方形而非按文字撑开
-        width: 20,
-        height: 20,
-        borderRadius: radius.full,
-        alignItems: 'center',
-        justifyContent: 'center',
+    name: {
+        flexShrink: 1,
     },
 });
 
-export { ThemePackCard, THEME_PACK_CARD_HEIGHT };
-export type { ThemePackBadge };
+const ThemePackCardBase = memo(ThemePackCard);
+
+export { ThemePackCardBase as ThemePackCard };
+export type { ThemePackStatus };
