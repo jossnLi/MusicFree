@@ -1,5 +1,4 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Screen } from '@/components/layout/Screen';
@@ -39,7 +38,6 @@ export function NowPlayingWide() {
     const current = useCurrentMusic();
     const { width } = useWindowDimensions();
     // NowPlayingNav 的下划线靠这个位置值驱动；无切换时恒 0、不会被读到
-    const navPosition = useSharedValue(0);
 
     const leadWidth = playerLeadWidthFor(width);
     const coverMaxSize = playerCoverMaxSizeFor(leadWidth);
@@ -48,7 +46,7 @@ export function NowPlayingWide() {
     const key = current ? mediaKey(current) : 'none';
 
     return (
-        <Screen background="coverVeil" edges={[]}>
+        <Screen edges={[]}>
             <KeepScreenAwake />
             <Backdrop artwork={artwork} />
             <View
@@ -58,11 +56,11 @@ export function NowPlayingWide() {
                 ]}
             >
                 <NowPlayingNav
-                    position={navPosition}
                     mode="cover"
                     onModeChange={noop}
                     showModeSwitch={false}
                     rowStyle={PLAYER_WIDE_NAV_ROW}
+                    sourceLabel={firstNonBlank(current?.album)}
                 />
                 {/* 左右安全区由 Screen 的 SafeAreaView 恒缩，这里只留外内距 */}
                 <View style={styles.columns}>
@@ -71,7 +69,7 @@ export function NowPlayingWide() {
                             artwork={artwork}
                             title={title}
                             artist={firstNonBlank(current?.artist)}
-                            platform={current?.platform}
+                            album={firstNonBlank(current?.album)}
                             maxSize={coverMaxSize}
                         />
                         <CoverTools />

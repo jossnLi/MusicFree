@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import PagerView, {
-    type PagerViewOnPageScrollEvent,
     type PagerViewOnPageSelectedEvent,
 } from 'react-native-pager-view';
-import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Screen } from '@/components/layout/Screen';
@@ -24,7 +22,6 @@ import { LyricTools } from './components/LyricTools';
 import { LyricView } from './components/LyricView';
 import { NowPlayingNav } from './components/NowPlayingNav';
 import { NowPlayingPanes } from './components/NowPlayingPanes';
-import { NOW_PLAYING_TOOLS_MENU } from './components/NowPlayingToolsMenu';
 import { NowPlayingWide } from './components/NowPlayingWide';
 import { PlayControls } from './components/PlayControls';
 import { Progress } from './components/Progress';
@@ -160,8 +157,6 @@ function NowPlayingPager({
     const current = useCurrentMusic();
 
     const pagerRef = useRef<PagerView>(null);
-    // 分页滚动位置 0..1，驱动顶栏下划线跟手
-    const pagerPosition = useSharedValue(modeToIndex(mode));
     // 原生当前页索引：仅当目标页与之不同才命令切页，免滑动落定后回补一次多余 setPage
     const settledIndex = useRef(modeToIndex(mode));
 
@@ -186,16 +181,13 @@ function NowPlayingPager({
         ? [styles.bottom, column]
         : styles.bottom;
 
-    const onPageScroll = (e: PagerViewOnPageScrollEvent) => {
-        pagerPosition.value = e.nativeEvent.position + e.nativeEvent.offset;
-    };
     const onPageSelected = (e: PagerViewOnPageSelectedEvent) => {
         settledIndex.current = e.nativeEvent.position;
         setMode(e.nativeEvent.position === 0 ? 'cover' : 'lyric');
     };
 
     return (
-        <Screen background="coverVeil" edges={[]}>
+        <Screen edges={[]}>
             <KeepScreenAwake />
             <Backdrop artwork={artwork} />
             <View
@@ -205,11 +197,14 @@ function NowPlayingPager({
                 ]}
             >
                 <NowPlayingNav
-                    position={pagerPosition}
                     mode={mode}
                     onModeChange={setMode}
                     compact={compact}
-                    trailing={compact ? NOW_PLAYING_TOOLS_MENU : undefined}
+                    sourceLabel={
+                        firstNonBlank(current?.album) ??
+                        firstNonBlank(current?.artist) ??
+                        current?.platform
+                    }
                     leading={navLeadingSpacer(navLeading)}
                     rowStyle={
                         contentInset === undefined
@@ -222,7 +217,6 @@ function NowPlayingPager({
                     style={styles.pager}
                     initialPage={modeToIndex(mode)}
                     overScrollMode="never"
-                    onPageScroll={onPageScroll}
                     onPageSelected={onPageSelected}
                 >
                     <View key="cover" style={pageStyle}>
@@ -230,7 +224,7 @@ function NowPlayingPager({
                             artwork={artwork}
                             title={title}
                             artist={firstNonBlank(current?.artist)}
-                            platform={current?.platform}
+                            album={firstNonBlank(current?.album)}
                         />
                         {/* 矮窗口：工具行让位（工具进顶栏的溢出菜单），省下的高度给封面 */}
                         {compact ? null : <CoverTools />}

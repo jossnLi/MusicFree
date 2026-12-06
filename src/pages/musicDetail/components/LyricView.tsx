@@ -101,9 +101,9 @@ const LyricLine = memo(function LyricLineBase({
         });
     }, [active, progress]);
     /*
-     * 当前行走 `coverAccent`（跟随主题主色），并**保留 1.05 缩放**
+     * 当前行走 `primary`（跟随主题主色），并**保留 1.05 缩放**
      *
-     * 缩放不能删：`coverAccent` 的派生只调 HSL 明度、原样保留色相与饱和度
+     * 缩放不能删：`primary` 的派生只调 HSL 明度、原样保留色相与饱和度
      * （见 resolveThemeColors 的 adjustForContrast），所以它**不承诺有色相**——
      * 用户把主色设成灰或近白，accent 就是灰或近白（实测 #e0e0e0 原样派生成 #e0e0e0），
      * 而全部歌词行共用同一个 fontWeight：只靠颜色的话，那一档连「哪一行在放」都指不出来
@@ -359,7 +359,7 @@ export const LyricView = memo(function LyricViewBase() {
     }, [currentMusic]);
 
     const spacer = viewportH / 2;
-    const pillBg = colord(colors.coverVeil).alpha(0.72).toRgbString();
+    const pillBg = colord(colors.surface).alpha(0.72).toRgbString();
     const scrubTime =
         scrubPosition != null ? formatDuration(scrubPosition) : '';
     const empty =
@@ -374,7 +374,7 @@ export const LyricView = memo(function LyricViewBase() {
         >
             {empty ? (
                 <View style={styles.center}>
-                    <Text size="lg" color="coverText">
+                    <Text size="lg" color="text">
                         {t('musicDetail.noLyric')}
                     </Text>
                     <Pressable
@@ -383,7 +383,7 @@ export const LyricView = memo(function LyricViewBase() {
                         accessibilityLabel={t('musicDetail.searchLyric')}
                         style={styles.searchHint}
                     >
-                        <Text size="md" color="coverAccent">
+                        <Text size="md" color="primary">
                             {t('musicDetail.searchLyric')}
                         </Text>
                     </Pressable>
@@ -411,8 +411,8 @@ export const LyricView = memo(function LyricViewBase() {
                                 translation={line.translation}
                                 showTranslation={showTranslation}
                                 active={i === activeIndex}
-                                dimColor={colors.coverTextSecondary}
-                                activeColor={colors.coverAccent}
+                                dimColor={colors.textSecondary}
+                                activeColor={colors.primary}
                                 sizeStyle={lineSizeStyle}
                                 onLayout={onLineLayout}
                             />
@@ -429,7 +429,7 @@ export const LyricView = memo(function LyricViewBase() {
                         >
                             <Text
                                 size="sm"
-                                color="coverText"
+                                color="text"
                                 pointerEvents="none"
                                 style={[
                                     styles.scrubTime,
@@ -442,13 +442,13 @@ export const LyricView = memo(function LyricViewBase() {
                                 pointerEvents="none"
                                 style={[
                                     styles.scrubTrack,
-                                    { backgroundColor: colors.coverBorder },
+                                    { backgroundColor: colors.border },
                                 ]}
                             />
                             <IconButton
                                 icon="play"
                                 size="sm"
-                                tone="coverText"
+                                tone="text"
                                 onPress={handleScrubSeek}
                                 accessibilityLabel={`${t(
                                     'musicDetail.a11y.seekToLine',
@@ -459,7 +459,7 @@ export const LyricView = memo(function LyricViewBase() {
                 </>
             ) : (
                 <View style={styles.center}>
-                    <Spinner size="lg" color="coverTextSecondary" />
+                    <Spinner size="lg" color="textSecondary" />
                 </View>
             )}
         </View>

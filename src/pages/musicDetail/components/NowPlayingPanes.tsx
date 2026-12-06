@@ -51,7 +51,6 @@
  *   「门槛减去状态栏 24 + 手势导航栏 24」；三键导航栏更高，窄带相应更宽
  */
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Screen } from '@/components/layout/Screen';
@@ -89,7 +88,6 @@ export function NowPlayingPanes() {
     const current = useCurrentMusic();
     const { width, height } = useWindowDimensions();
     // 顶栏无切换，位置值恒 0、不会被读到（NowPlayingNav 的下划线只在有切换时用）
-    const navPosition = useSharedValue(0);
 
     // 左右安全区由 Screen 的 SafeAreaView 恒缩，上下由本页自加 → 可用宽高都要扣掉
     const { coverSize, leadPadding, sideForm, showIdentity, showProgress } =
@@ -104,7 +102,7 @@ export function NowPlayingPanes() {
     const strip = sideForm === 'strip';
 
     return (
-        <Screen background="coverVeil" edges={[]}>
+        <Screen edges={[]}>
             <KeepScreenAwake />
             <ImmersiveSystemBars />
             <Backdrop artwork={artwork} />
@@ -115,7 +113,6 @@ export function NowPlayingPanes() {
                 ]}
             >
                 <NowPlayingNav
-                    position={navPosition}
                     mode="cover"
                     onModeChange={noop}
                     showModeSwitch={false}
@@ -128,7 +125,7 @@ export function NowPlayingPanes() {
                             <Text
                                 size="md"
                                 weight="medium"
-                                color="coverText"
+                                color="text"
                                 numberOfLines={1}
                                 style={styles.navTitle}
                             >
@@ -258,7 +255,7 @@ function IdentityRow({
             <Text
                 size="xl"
                 weight="bold"
-                color="coverText"
+                color="text"
                 lineHeight="tight"
                 numberOfLines={1}
                 style={styles.identityTitle}
@@ -268,7 +265,7 @@ function IdentityRow({
             {artist ? (
                 <Text
                     size="md"
-                    color="coverTextSecondary"
+                    color="textSecondary"
                     lineHeight="tight"
                     numberOfLines={1}
                     style={styles.artist}
@@ -307,7 +304,7 @@ function IdentityStacked({
             <Text
                 size="md"
                 weight="bold"
-                color="coverText"
+                color="text"
                 lineHeight="tight"
                 numberOfLines={1}
             >
@@ -316,7 +313,7 @@ function IdentityStacked({
             {artist ? (
                 <Text
                     size="xs"
-                    color="coverTextSecondary"
+                    color="textSecondary"
                     lineHeight="tight"
                     numberOfLines={1}
                 >

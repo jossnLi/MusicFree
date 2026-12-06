@@ -126,6 +126,7 @@
         "lyric": "歌詞",
         "quality": "音質",
         "playbackRate": "倍速",
+        "fromSource": "來自 {name}",
         "noLyric": "暫無歌詞",
         "searchLyric": "搜尋歌詞",
         "copyLyric": "複製歌詞",

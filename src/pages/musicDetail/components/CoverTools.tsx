@@ -1,73 +1,40 @@
-import { useNavigation } from '@react-navigation/native';
 import { memo, useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { layout, space } from '@/design';
 import { useT } from '@/i18n';
-import { stash } from '@/infra/stash';
-import { showEqualizerPanel } from '@/widgets/overlays/EqualizerPanel';
-import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
-import {
-    formatPlaybackRate,
-    showPlaybackRatePicker,
-} from '@/widgets/overlays/playbackRatePicker';
-import { showQualityPicker } from '@/widgets/overlays/qualityPicker';
+import { showAddToPlaylistPanel } from '@/widgets/overlays/AddToPlaylistPanel';
+import { showSharePosterPanel } from '@/widgets/overlays/SharePosterPanel';
 
 import { useNowPlayingSongTools } from '../hooks/useNowPlayingSongTools';
 
 import { ToolButton } from './ToolButton';
 
+/**
+ * 大封面下的一行动作（设计稿 73）：收藏 · 加入歌单 · 分享
+ * 音质 / 倍速 / 下载 / 评论 / 歌词工具都收进顶栏的 ⋮ 溢出菜单，这一行只留最常用的三个
+ */
 export const CoverTools = memo(function CoverToolsBase() {
     const t = useT();
-    const navigation = useNavigation();
-    // 判据与短窗口的溢出菜单共用一份（见 hooks/useNowPlayingSongTools）
-    const {
-        currentMusic,
-        isFavorited,
-        toggleFavorite,
-        quality,
-        rate,
-        eqAvailable,
-        isLocal,
-        downloaded,
-        canDownload,
-        requestDownload,
-        supportsComment,
-    } = useNowPlayingSongTools();
+    const { currentMusic, isFavorited, toggleFavorite } =
+        useNowPlayingSongTools();
 
-    const startDownload = useCallback(() => {
-        if (currentMusic) {
-            requestDownload(currentMusic);
+    const addToPlaylist = useCallback(() => {
+        const live = currentMusic;
+        if (live) {
+            showAddToPlaylistPanel({ items: [live], markAdded: true });
         }
-    }, [currentMusic, requestDownload]);
+    }, [currentMusic]);
 
-    // 评论页：MusicItem 含插件私有字段、不可靠序列化 → 存 stash 只传 ticket
-    const viewComments = useCallback(() => {
-        if (!currentMusic) {
-            return;
+    const share = useCallback(() => {
+        const live = currentMusic;
+        if (live) {
+            showSharePosterPanel({
+                title: live.title,
+                artist: live.artist,
+                artwork: live.artwork,
+            });
         }
-        navigation.navigate('MusicComments', { ticket: stash(currentMusic) });
-    }, [currentMusic, navigation]);
-
-    // 均衡器可用时倍速被收进「更多」（showPlaybackRate），仅正在播放页这一处显示
-    const openMore = useCallback(() => {
-        if (!currentMusic) {
-            return;
-        }
-        showMusicItemOptionsPanel({
-            item: currentMusic,
-            source: { kind: 'generic' },
-            showPlaybackRate: eqAvailable,
-        });
-    }, [currentMusic, eqAvailable]);
-
-    const openQualityPicker = useCallback(
-        () => showQualityPicker(quality),
-        [quality],
-    );
-
-    const qualityLabel = t(`media.quality.${quality}`);
-    const rateLabel = formatPlaybackRate(rate);
+    }, [currentMusic]);
 
     return (
         <View style={styles.row}>
@@ -80,61 +47,20 @@ export const CoverTools = memo(function CoverToolsBase() {
                 onPress={toggleFavorite}
             />
             <ToolButton
-                icon={downloaded ? 'circle-check' : 'cloud-download'}
-                label={
-                    downloaded
-                        ? t('musicDetail.tools.downloaded')
-                        : t('common.download')
-                }
-                disabled={!canDownload}
-                accessibilityLabel={
-                    downloaded
-                        ? t('musicDetail.tools.downloaded')
-                        : t('common.download')
-                }
-                onPress={startDownload}
+                icon="list-music"
+                label={t('musicItemOptionsPanel.actions.addToPlaylist')}
+                disabled={currentMusic == null}
+                accessibilityLabel={t(
+                    'musicItemOptionsPanel.actions.addToPlaylist',
+                )}
+                onPress={addToPlaylist}
             />
             <ToolButton
-                icon="message-circle"
-                label={t('musicDetail.tools.comment')}
-                accessibilityLabel={t('musicDetail.tools.comment')}
-                disabled={!supportsComment}
-                onPress={viewComments}
-            />
-            <ToolButton
-                icon="audio-lines"
-                label={qualityLabel}
-                accent={quality !== 'standard'}
-                // 本地来源的歌直接放盘上那份文件，没有音质档可选
-                disabled={isLocal}
-                accessibilityLabel={t('musicDetail.a11y.quality', {
-                    value: qualityLabel,
-                })}
-                onPress={openQualityPicker}
-            />
-            {eqAvailable ? (
-                <ToolButton
-                    icon="sliders-vertical"
-                    label={t('equalizerPanel.title')}
-                    accessibilityLabel={t('equalizerPanel.title')}
-                    onPress={() => showEqualizerPanel()}
-                />
-            ) : (
-                <ToolButton
-                    icon="gauge"
-                    label={rateLabel}
-                    accent={rate !== 1}
-                    accessibilityLabel={t('musicDetail.a11y.playbackRate', {
-                        value: rateLabel,
-                    })}
-                    onPress={() => showPlaybackRatePicker(rate)}
-                />
-            )}
-            <ToolButton
-                icon="ellipsis-vertical"
-                label={t('common.more')}
-                accessibilityLabel={t('common.more')}
-                onPress={openMore}
+                icon="share-2"
+                label={t('common.share')}
+                disabled={currentMusic == null}
+                accessibilityLabel={t('common.share')}
+                onPress={share}
             />
         </View>
     );
@@ -143,8 +69,6 @@ export const CoverTools = memo(function CoverToolsBase() {
 const styles = StyleSheet.create({
     row: {
         flexDirection: 'row',
-        marginHorizontal: -layout.screenGutter,
-        // 行上下呼吸留白（内容居中，命中区仍 ≥ 44）
-        paddingVertical: space.sm,
+        justifyContent: 'space-around',
     },
 });

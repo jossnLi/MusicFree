@@ -16,9 +16,10 @@ jest.mock('@/core/player', () => ({
 jest.mock('@/design', () => ({
     space: { sm: 8 },
     useColors: () => ({
-        coverBorder: '#000',
-        coverAccent: '#000',
-        coverText: '#ffffff',
+        border: '#000',
+        primary: '#000',
+        text: '#ffffff',
+        textSecondary: '#888888',
     }),
 }));
 jest.mock('@/i18n', () => ({ useT: () => (key: string) => key }));

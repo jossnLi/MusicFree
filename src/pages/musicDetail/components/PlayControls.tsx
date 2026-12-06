@@ -105,8 +105,8 @@ function PlayButton({
                     styles.play,
                     PLAY_SHAPE[scale],
                     {
-                        backgroundColor: colors.coverAccentStrong,
-                        shadowColor: colors.coverAccentStrong,
+                        backgroundColor: colors.text,
+                        shadowColor: colors.shadow,
                     },
                     animatedStyle,
                 ]}
@@ -114,13 +114,13 @@ function PlayButton({
                 {busy ? (
                     <Spinner
                         size={PLAY_SPINNER_SIZE[scale]}
-                        color="onCoverAccentStrong"
+                        color="background"
                     />
                 ) : (
                     <Icon
                         name={inPlayback ? 'pause' : 'play'}
                         size={PLAY_ICON_SIZE[scale]}
-                        color="onCoverAccentStrong"
+                        color="background"
                     />
                 )}
             </Animated.View>
@@ -166,7 +166,7 @@ export const PlayControls = memo(function PlayControlsBase({
                 <IconButton
                     icon={REPEAT_ICON[repeatMode]}
                     size="lg"
-                    tone="coverTextSecondary"
+                    tone="textSecondary"
                     edgeAlign="start"
                     accessibilityLabel={t(
                         `media.repeatMode.${REPEAT_KEY[repeatMode]}`,
@@ -177,7 +177,7 @@ export const PlayControls = memo(function PlayControlsBase({
             <IconButton
                 icon="skip-back"
                 size="lg"
-                tone="coverText"
+                tone="text"
                 edgeAlign={tight ? 'start' : undefined}
                 accessibilityLabel={t('musicDetail.a11y.previous')}
                 onPress={() => player.skipToPrevious().catch(() => {})}
@@ -202,14 +202,14 @@ export const PlayControls = memo(function PlayControlsBase({
             <IconButton
                 icon="skip-forward"
                 size="lg"
-                tone="coverText"
+                tone="text"
                 accessibilityLabel={t('musicDetail.a11y.next')}
                 onPress={() => player.skipToNext().catch(() => {})}
             />
             <IconButton
                 icon="list-music"
                 size="lg"
-                tone="coverTextSecondary"
+                tone="textSecondary"
                 edgeAlign="end"
                 accessibilityLabel={t('musicDetail.a11y.queue')}
                 onPress={() => showPlayQueuePanel()}
@@ -228,9 +228,9 @@ const styles = StyleSheet.create({
     play: {
         justifyContent: 'center',
         alignItems: 'center',
-        elevation: 8,
+        elevation: 6,
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.5,
+        shadowOpacity: 0.28,
         shadowRadius: 14,
     },
 });

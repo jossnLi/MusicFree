@@ -48,12 +48,10 @@ export const Progress = memo(function ProgressBase() {
                 value={value}
                 max={duration}
                 buffered={buffered}
-                trackColor={colors.coverBorder}
-                fillColor={colors.coverAccent}
-                bufferedColor={colord(colors.coverText)
-                    .alpha(0.28)
-                    .toRgbString()}
-                thumbColor={colors.coverText}
+                trackColor={colors.border}
+                fillColor={colors.primary}
+                bufferedColor={colord(colors.text).alpha(0.28).toRgbString()}
+                thumbColor={colors.text}
                 accessibilityLabel={t('musicDetail.a11y.progress')}
                 onSeekChange={setPreview}
                 onSeekEnd={v => {
@@ -75,10 +73,10 @@ export const Progress = memo(function ProgressBase() {
                 改它就改了竖屏与平板的渲染。矮窗口的高度预算按 normal(1.4) 记账，
                 见 lib/layout 的 PROGRESS_HEIGHT——那是保守上界，只多算不少算 */}
             <View style={styles.times} pointerEvents="none">
-                <Text size="xs" color="coverTextSecondary" style={styles.time}>
+                <Text size="xs" color="textSecondary" style={styles.time}>
                     {formatDuration(preview ?? value)}
                 </Text>
-                <Text size="xs" color="coverTextSecondary" style={styles.time}>
+                <Text size="xs" color="textSecondary" style={styles.time}>
                     {formatDuration(duration)}
                 </Text>
             </View>

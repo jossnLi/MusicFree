@@ -127,6 +127,7 @@
         "lyric": "Lyrics",
         "quality": "Quality",
         "playbackRate": "Speed",
+        "fromSource": "From {name}",
         "noLyric": "No lyrics",
         "searchLyric": "Search lyrics",
         "copyLyric": "Copy lyrics",

@@ -25,7 +25,7 @@ interface ToolButtonProps {
      * 强调时用哪个色；缺省跟随封面取色
      * 「已下载」这类**固定语义**的状态不该随封面变色，否则同一个意思换首歌就换个颜色
      */
-    accentColor?: 'coverAccent' | 'success';
+    accentColor?: 'primary' | 'success';
     /** 前置条件未满足时置灰禁点（如无译文时的翻译） */
     disabled?: boolean;
     /** 开关型工具的当前开启态：给了才按 togglebutton + checked 语义读屏（如翻译） */
@@ -39,7 +39,7 @@ export function ToolButton({
     onPress,
     onLongPress,
     accent = false,
-    accentColor = 'coverAccent',
+    accentColor = 'primary',
     disabled = false,
     selected,
     accessibilityLabel,
@@ -73,11 +73,11 @@ export function ToolButton({
                 <Icon
                     name={icon}
                     size="md"
-                    color={showAccent ? accentColor : 'coverText'}
+                    color={showAccent ? accentColor : 'text'}
                 />
                 <Text
                     size="xs"
-                    color={showAccent ? accentColor : 'coverTextSecondary'}
+                    color={showAccent ? accentColor : 'textSecondary'}
                     numberOfLines={1}
                 >
                     {label}

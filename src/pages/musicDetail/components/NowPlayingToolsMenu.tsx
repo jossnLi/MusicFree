@@ -226,7 +226,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
             {/* checked 才有 toggle 语义：读屏据此报「已选中」，与竖屏工具行口径一致 */}
             <IconButton
                 icon={isFavorited ? 'heart-filled' : 'heart'}
-                tone={isFavorited ? 'coverAccent' : 'coverText'}
+                tone={isFavorited ? 'primary' : 'text'}
                 checked={isFavorited}
                 accessibilityLabel={t('musicDetail.tools.favorite')}
                 onPress={toggleFavorite}
@@ -234,7 +234,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
             {/* 不加 edgeAlign：顶栏容器已按贴边图标收过内距，两处补偿会叠成 8dp 越界 */}
             <IconButton
                 icon="ellipsis-vertical"
-                tone="coverText"
+                tone="text"
                 accessibilityLabel={t('common.more')}
                 onPress={openMenu}
             />

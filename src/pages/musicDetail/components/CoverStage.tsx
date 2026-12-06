@@ -1,7 +1,6 @@
 import { memo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
-import { Tag } from '@/components/ui/Tag';
 import { Text } from '@/components/ui/Text';
 import { fontSize, lineHeightMultiplier, space } from '@/design';
 
@@ -18,17 +17,18 @@ interface CoverStageProps {
     artwork?: string;
     title: string;
     artist?: string;
-    platform?: string;
+    /** 专辑：与歌手拼成「歌手 · 专辑」一行（设计稿 73 的副标题） */
+    album?: string;
     /** 封面边长封顶（dp）：平板上可用空间远大于手机，不让封面变成海报；手机不传 */
     maxSize?: number;
 }
 
-/** 封面模式主区：大封面 + 左对齐标题 + 艺术家/音源标签 */
+/** 封面模式主区：大封面 + 左对齐标题 + 「歌手 · 专辑」 */
 export const CoverStage = memo(function CoverStageBase({
     artwork,
     title,
     artist,
-    platform,
+    album,
     maxSize,
 }: CoverStageProps) {
     // 封面取可用宽高较小值成正方，随底部控件挤压自适应缩放、不溢出；平板再按 maxSize 封顶
@@ -52,31 +52,23 @@ export const CoverStage = memo(function CoverStageBase({
                 <Text
                     size="2xl"
                     weight="bold"
-                    color="coverText"
+                    color="text"
                     lineHeight="tight"
                     numberOfLines={2}
                 >
                     {title}
                 </Text>
                 <View style={styles.subline}>
-                    {artist ? (
+                    {artist || album ? (
                         <Text
                             size="md"
-                            color="coverTextSecondary"
+                            color="textSecondary"
                             lineHeight="tight"
                             numberOfLines={1}
                             style={styles.artist}
                         >
-                            {artist}
+                            {[artist, album].filter(Boolean).join(' · ')}
                         </Text>
-                    ) : null}
-                    {platform ? (
-                        <Tag
-                            label={platform}
-                            tone="cover"
-                            accessibilityLabel={platform}
-                            style={styles.platform}
-                        />
                     ) : null}
                 </View>
             </View>

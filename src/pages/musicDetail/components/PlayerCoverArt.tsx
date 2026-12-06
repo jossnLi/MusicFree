@@ -46,11 +46,12 @@ export function PlayerCoverArt({
 
 const styles = StyleSheet.create({
     // 大封面浮起阴影（几何字面量，无对应 token）；宽高运行时按可用空间定
+    // 浅色底上阴影要收着：0.4 的黑影在近白底上会糊成一圈脏边
     art: {
         borderRadius: radius['2xl'],
-        elevation: 12,
-        shadowOffset: { width: 0, height: 14 },
-        shadowOpacity: 0.4,
-        shadowRadius: 26,
+        elevation: 10,
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.16,
+        shadowRadius: 24,
     },
 });
