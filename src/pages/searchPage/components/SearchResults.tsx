@@ -1,9 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
 import { memo, useCallback, useLayoutEffect, useRef } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { MediaList } from '@/components/ui/MediaList';
+import { Text } from '@/components/ui/Text';
 import { config } from '@/core/config';
 import { player } from '@/core/player';
+import { layout, space } from '@/design';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { mediaKey } from '@/utils/media';
@@ -163,6 +166,13 @@ export const SearchResults = memo(function SearchResultsView({
             onEndReached={loadMore}
             isFetchNextPageError={isFetchNextPageError}
             onRetryNextPage={loadMore}
+            ListHeaderComponent={
+                items.length > 0 ? (
+                    <Text size="sm" color="textSecondary" style={styles.count}>
+                        {t('search.resultCount', { count: items.length })}
+                    </Text>
+                ) : null
+            }
             empty={
                 isError
                     ? {
@@ -177,4 +187,12 @@ export const SearchResults = memo(function SearchResultsView({
             }
         />
     );
+});
+
+const styles = StyleSheet.create({
+    count: {
+        paddingHorizontal: layout.screenGutter,
+        paddingTop: space.xs,
+        paddingBottom: space.sm,
+    },
 });

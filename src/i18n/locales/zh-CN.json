@@ -593,6 +593,9 @@
         "history": "搜索历史",
         "sources": "来源",
         "noResults": "没有找到相关结果",
+        "resultCount": {
+            "other": "共 {count} 个结果"
+        },
         "noSource": "没有可用的搜索来源",
         "noSourceHint": "启用支持当前类型的插件后再试",
         "clearHistoryConfirm": {

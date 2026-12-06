@@ -593,6 +593,9 @@
         "history": "搜尋紀錄",
         "sources": "來源",
         "noResults": "沒有找到相關結果",
+        "resultCount": {
+            "other": "共 {count} 個結果"
+        },
         "noSource": "沒有可用的搜尋來源",
         "noSourceHint": "啟用支援目前類型的插件後再試",
         "clearHistoryConfirm": {

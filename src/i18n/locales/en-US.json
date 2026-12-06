@@ -629,6 +629,10 @@
         "history": "Search history",
         "sources": "Sources",
         "noResults": "No results found",
+        "resultCount": {
+            "one": "{count} result",
+            "other": "{count} results"
+        },
         "noSource": "No search source available",
         "noSourceHint": "Enable a plugin that supports this type, then try again",
         "clearHistoryConfirm": {
