@@ -40,6 +40,7 @@ import { useT } from '@/i18n';
 import { colord } from '@/utils/color';
 import { firstNonBlank } from '@/utils/text';
 
+import { MusicBarRing } from './MusicBarRing';
 import { showPlayQueuePanel } from './overlays/PlayQueuePanel';
 
 // 组件专属几何字面量（无对应 token）
@@ -233,8 +234,8 @@ export function MusicBar({
 
     const content = (
         <>
-            {/* 浮起玻璃形态不画进度：一条贴在玻璃上的线在液态玻璃里始终显得多余 */}
-            {floating ? null : <MusicBarProgress />}
+            {/* 玻璃形态不画直线进度：胶囊的进度改由 MusicBarRing 沿轮廓走一圈 */}
+            {floating || capsule ? null : <MusicBarProgress />}
             {/* 浮起卡本身就是那条内容列，不再按平板列宽收一遍 */}
             <View
                 style={
@@ -372,6 +373,8 @@ export function MusicBar({
                     style={styles.glassSheen}
                 />
                 {content}
+                {/* 进度沿胶囊轮廓走一圈：压在最上层，厚度只有 2dp，不抢内容的边距 */}
+                <MusicBarRing />
             </View>
         );
 
@@ -477,23 +480,20 @@ const styles = StyleSheet.create({
     /** 玻璃条：胶囊形（iOS 26 液态玻璃）——薄渐变底 + 模糊 + 镜面弧 + 发丝边 + 投影 */
     glassCard: {
         borderRadius: radius.full,
-        borderWidth: StyleSheet.hairlineWidth * 2,
         overflow: 'hidden',
         paddingVertical: space.xs,
         ...elevation.lg,
     },
     glassLight: {
-        borderColor: 'rgba(255,255,255,0.86)',
         shadowColor: '#000',
     },
     glassDark: {
-        borderColor: 'rgba(255,255,255,0.18)',
         shadowColor: '#000',
     },
-    /** 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来 */
+    /** 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来；让开 2 给环绕进度，免得两道线并排 */
     glassSheen: {
         position: 'absolute',
-        top: 0,
+        top: 2,
         left: 0,
         right: 0,
         height: 22,
