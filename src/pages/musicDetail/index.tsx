@@ -240,10 +240,10 @@ function NowPlayingPager({
                     </View>
                 </PagerView>
                 <View style={bottomStyle}>
+                    {/* 设计稿：控件区自下而上是「动作 → 进度 → 传输」，动作行下缘自带发丝分隔 */}
+                    {compact ? null : <CoverTools />}
                     <Progress key={current ? mediaKey(current) : 'none'} />
                     <PlayControls scale={compact ? 'compact' : 'regular'} />
-                    {/* 设计稿 73：三个动作压在控件行下面、贴着页底 */}
-                    {compact ? null : <CoverTools />}
                 </View>
             </View>
         </Screen>

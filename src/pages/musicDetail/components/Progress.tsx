@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SeekBar } from '@/components/ui/SeekBar';
@@ -42,6 +42,29 @@ export const Progress = memo(function ProgressBase() {
     );
 
     const value = optimistic ?? position;
+    /**
+     * 白色圆钮 + 发丝描边：绿色填充从钮下面穿过，钮必须比轨道亮出一档才认得出是「可拖的手柄」；
+     * 描边与淡投影垫在近白底上，浅色主题里也不至于糊进轨道
+     */
+    const renderThumb = useCallback(
+        ({ size }: { dragging: boolean; size: number }) => (
+            <View
+                style={[
+                    styles.thumb,
+                    {
+                        width: size,
+                        height: size,
+                        borderRadius: size / 2,
+                        backgroundColor: colors.knob,
+                        borderColor: colors.border,
+                        shadowColor: colors.shadow,
+                    },
+                ]}
+            />
+        ),
+        [colors],
+    );
+
     return (
         <View>
             <SeekBar
@@ -51,7 +74,9 @@ export const Progress = memo(function ProgressBase() {
                 trackColor={colors.border}
                 fillColor={colors.primary}
                 bufferedColor={colord(colors.text).alpha(0.28).toRgbString()}
-                thumbColor={colors.text}
+                thumbSize={14}
+                activeThumbSize={18}
+                renderThumb={renderThumb}
                 accessibilityLabel={t('musicDetail.a11y.progress')}
                 onSeekChange={setPreview}
                 onSeekEnd={v => {
@@ -94,5 +119,12 @@ const styles = StyleSheet.create({
     // 等宽数字，秒数跳动不抖
     time: {
         fontVariant: ['tabular-nums'],
+    },
+    thumb: {
+        borderWidth: StyleSheet.hairlineWidth,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.18,
+        shadowRadius: 3,
+        elevation: 2,
     },
 });

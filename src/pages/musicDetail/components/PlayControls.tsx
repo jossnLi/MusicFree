@@ -73,7 +73,7 @@ function circle(size: number): ViewStyle {
     return { width: size, height: size, borderRadius: size / 2 };
 }
 
-/** 主播放/暂停键：暖橙实心圆，唯一强调焦点 */
+/** 主播放/暂停键：实心绿圆，页面唯一强调焦点 */
 function PlayButton({
     inPlayback,
     busy,
@@ -105,8 +105,9 @@ function PlayButton({
                     styles.play,
                     PLAY_SHAPE[scale],
                     {
-                        backgroundColor: colors.text,
-                        shadowColor: colors.shadow,
+                        backgroundColor: colors.primary,
+                        // 阴影取主色而非黑：绿圆压在近白底上，黑色投影会脏成一块灰边
+                        shadowColor: colors.primary,
                     },
                     animatedStyle,
                 ]}
@@ -114,13 +115,13 @@ function PlayButton({
                 {busy ? (
                     <Spinner
                         size={PLAY_SPINNER_SIZE[scale]}
-                        color="background"
+                        color="onPrimary"
                     />
                 ) : (
                     <Icon
                         name={inPlayback ? 'pause' : 'play'}
                         size={PLAY_ICON_SIZE[scale]}
-                        color="background"
+                        color="onPrimary"
                     />
                 )}
             </Animated.View>
@@ -165,7 +166,7 @@ export const PlayControls = memo(function PlayControlsBase({
             {tight ? null : (
                 <IconButton
                     icon={REPEAT_ICON[repeatMode]}
-                    size="md"
+                    size="lg"
                     tone="textSecondary"
                     edgeAlign="start"
                     accessibilityLabel={t(
@@ -208,7 +209,7 @@ export const PlayControls = memo(function PlayControlsBase({
             />
             <IconButton
                 icon="list-music"
-                size="md"
+                size="lg"
                 tone="textSecondary"
                 edgeAlign="end"
                 accessibilityLabel={t('musicDetail.a11y.queue')}
@@ -229,8 +230,8 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         elevation: 6,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.28,
-        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.4,
+        shadowRadius: 18,
     },
 });
