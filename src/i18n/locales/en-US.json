@@ -704,21 +704,7 @@
             "playlistName": "Playlist name",
             "batchManage": "Batch manage"
         },
-        "drawer": {
-            "tagline": "Plugin-powered music player · v{version}",
-            "nowPlaying": "Now playing",
-            "groupQuick": "Quick access",
-            "groupMore": "More",
-            "nextUp": "Up next · {title}",
-            "theme": "Theme",
-            "language": "Language",
-            "settings": "Settings",
-            "backupRestore": "Backup & restore",
-            "exitApp": "Exit app"
-        },
         "a11y": {
-            "closeDrawer": "Close menu",
-            "openDrawer": "Open menu",
             "createPlaylist": "New playlist",
             "openHistory": "Open play history",
             "resumeTrack": "Continue listening to {title}",
@@ -1787,6 +1773,7 @@
         },
         "interface": {
             "section": "Interface",
+            "language": "Language",
             "defaultView": "Default view on the now playing page",
             "defaultViewOption": {
                 "cover": "Cover",
@@ -1812,6 +1799,9 @@
             "allowDowngradeHint": "When on, an older build of a plugin can replace the newer one already installed",
             "ignoreAppVersion": "Ignore the plugin's app compatibility requirement",
             "ignoreAppVersionHint": "Enable plugins even when the app version they declare support for does not match this app; they may not work correctly"
+        },
+        "localMusic": {
+            "section": "Local music"
         },
         "cache": {
             "section": "Cache",
@@ -1839,6 +1829,10 @@
             "storageHint": "Needed to scan local music on this device",
             "overlay": "Display over other apps",
             "overlayHint": "Needed to show floating lyrics"
+        },
+        "about": {
+            "section": "About",
+            "exitApp": "Exit app"
         }
     }
 }

@@ -666,21 +666,7 @@
             "playlistName": "歌單名稱",
             "batchManage": "批量管理"
         },
-        "drawer": {
-            "tagline": "外掛式音樂播放器 · v{version}",
-            "nowPlaying": "正在播放",
-            "groupQuick": "常用",
-            "groupMore": "更多",
-            "nextUp": "下一首 · {title}",
-            "theme": "主題",
-            "language": "語言",
-            "settings": "設定",
-            "backupRestore": "備份與還原",
-            "exitApp": "退出應用"
-        },
         "a11y": {
-            "closeDrawer": "關閉選單",
-            "openDrawer": "開啟選單",
             "createPlaylist": "建立歌單",
             "openHistory": "開啟播放紀錄",
             "resumeTrack": "繼續收聽 {title}",
@@ -1647,6 +1633,7 @@
         },
         "interface": {
             "section": "介面",
+            "language": "語言",
             "defaultView": "播放頁預設顯示",
             "defaultViewOption": {
                 "cover": "封面",
@@ -1672,6 +1659,9 @@
             "allowDowngradeHint": "開啟時，允許較舊版本的同名插件覆蓋已安裝的較新版本插件",
             "ignoreAppVersion": "忽略插件的應用程式版本要求",
             "ignoreAppVersionHint": "插件宣告支援的應用程式版本與目前版本不符時仍允許啟用，可能無法正常使用"
+        },
+        "localMusic": {
+            "section": "本機音樂"
         },
         "cache": {
             "section": "快取",
@@ -1699,6 +1689,10 @@
             "storageHint": "掃描裝置中本機音樂時需要此權限",
             "overlay": "顯示在其他應用程式上層",
             "overlayHint": "顯示懸浮歌詞需要此權限"
+        },
+        "about": {
+            "section": "關於",
+            "exitApp": "結束應用程式"
         }
     }
 }

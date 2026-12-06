@@ -1,7 +1,9 @@
 import { Section } from '@/components/ui/Section';
 import { useT } from '@/i18n';
 import { useEqualizerSummary } from '@/widgets/hooks/useEqualizerSummary';
+import { useSleepTimerSummary } from '@/widgets/hooks/useSleepTimerSummary';
 import { showEqualizerPanel } from '@/widgets/overlays/EqualizerPanel';
+import { showSleepTimerPanel } from '@/widgets/overlays/SleepTimerPanel';
 
 import { ActionRow, ChoiceRow, SwitchRow } from './SettingRows';
 
@@ -19,13 +21,14 @@ const QUALITY_ORDER: readonly QualityKey[] = [
 ];
 
 /**
- * 播放分区：联网与续播行为、失败处置、音质与回退，末尾挂音效入口
+ * 播放分区：联网与续播行为、失败处置、音质与回退，末尾挂音效与定时关闭入口
  * 音效行恒可点：设备是否支持要等 audioEffect.setup 探测完才知道，
  * 早于探测完成时按不支持渲染会说谎；不支持的解释由面板自己给
  */
 export function PlaybackSection() {
     const t = useT();
     const equalizerSummary = useEqualizerSummary();
+    const sleepTimerSummary = useSleepTimerSummary();
     return (
         <Section title={t('settings.playback.section')}>
             <SwitchRow
@@ -97,6 +100,12 @@ export function PlaybackSection() {
                 label={t('equalizerPanel.title')}
                 value={equalizerSummary}
                 onPress={() => showEqualizerPanel()}
+            />
+            {/* 尾值在倒计时期间每秒变，单独成组件把重渲关在这一行内 */}
+            <ActionRow
+                label={t('sleepTimerPanel.title')}
+                value={sleepTimerSummary}
+                onPress={() => showSleepTimerPanel()}
             />
         </Section>
     );

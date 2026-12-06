@@ -3,11 +3,13 @@ import { Platform } from 'react-native';
 import { isAppWidgetSupported } from '@/core/appWidget';
 import { isDownloadSupported } from '@/core/download';
 
+import { AboutSection } from '../components/AboutSection';
 import { AppWidgetSection } from '../components/AppWidgetSection';
 import { CacheSection } from '../components/CacheSection';
 import { CarSection } from '../components/CarSection';
 import { DownloadSection } from '../components/DownloadSection';
 import { InterfaceSection } from '../components/InterfaceSection';
+import { LocalMusicSection } from '../components/LocalMusicSection';
 import { LyricSection } from '../components/LyricSection';
 import { PermissionSection } from '../components/PermissionSection';
 import { PlaybackSection } from '../components/PlaybackSection';
@@ -27,8 +29,10 @@ export type SettingsSectionKey =
     | 'interface'
     | 'appWidget'
     | 'plugin'
+    | 'localMusic'
     | 'cache'
-    | 'permission';
+    | 'permission'
+    | 'about';
 
 export interface SettingsSection {
     key: SettingsSectionKey;
@@ -112,6 +116,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         visible: true,
     },
     {
+        key: 'localMusic',
+        titleKey: 'settings.localMusic.section',
+        icon: 'folder',
+        Component: LocalMusicSection,
+        visible: true,
+    },
+    {
         key: 'cache',
         titleKey: 'settings.cache.section',
         icon: 'database',
@@ -125,6 +136,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         Component: PermissionSection,
         // PermissionSection：全是 Android 概念，iOS 整块不渲染
         visible: Platform.OS === 'android',
+    },
+    {
+        key: 'about',
+        titleKey: 'settings.about.section',
+        icon: 'info',
+        Component: AboutSection,
+        visible: true,
     },
 ];
 

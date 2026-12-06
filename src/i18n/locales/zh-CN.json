@@ -666,21 +666,7 @@
             "playlistName": "歌单名称",
             "batchManage": "批量管理"
         },
-        "drawer": {
-            "tagline": "插件化音乐播放器 · v{version}",
-            "nowPlaying": "正在播放",
-            "groupQuick": "常用",
-            "groupMore": "更多",
-            "nextUp": "下一首 · {title}",
-            "theme": "主题",
-            "language": "语言",
-            "settings": "设置",
-            "backupRestore": "备份与恢复",
-            "exitApp": "退出应用"
-        },
         "a11y": {
-            "closeDrawer": "关闭菜单",
-            "openDrawer": "打开菜单",
             "createPlaylist": "新建歌单",
             "openHistory": "打开播放历史",
             "resumeTrack": "继续收听 {title}",
@@ -1647,6 +1633,7 @@
         },
         "interface": {
             "section": "界面",
+            "language": "语言",
             "defaultView": "播放页默认显示",
             "defaultViewOption": {
                 "cover": "封面",
@@ -1672,6 +1659,9 @@
             "allowDowngradeHint": "打开时，允许较旧版本的同名插件覆盖已安装的较新版本插件",
             "ignoreAppVersion": "忽略插件的应用版本要求",
             "ignoreAppVersionHint": "插件声明支持的应用版本与当前应用不符时仍允许启用，可能无法正常使用"
+        },
+        "localMusic": {
+            "section": "本地音乐"
         },
         "cache": {
             "section": "缓存",
@@ -1699,6 +1689,10 @@
             "storageHint": "扫描设备中本地音乐时需要此权限",
             "overlay": "显示在其他应用上层",
             "overlayHint": "显示悬浮歌词需要此权限"
+        },
+        "about": {
+            "section": "关于",
+            "exitApp": "退出应用"
         }
     }
 }

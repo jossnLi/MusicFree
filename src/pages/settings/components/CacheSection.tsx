@@ -1,3 +1,5 @@
+import { useNavigation } from '@react-navigation/native';
+
 import { Section } from '@/components/ui/Section';
 import { config, useConfig } from '@/core/config';
 import { useT } from '@/i18n';
@@ -22,9 +24,10 @@ function formatCacheLimit(bytes: number): string {
     return formatFileSize(bytes);
 }
 
-/** 缓存分区：容量偏好 + 音乐/图片缓存清理 */
+/** 缓存分区：容量偏好 + 音乐/图片缓存清理，末尾挂备份与恢复（同属「本机数据」） */
 export function CacheSection() {
     const t = useT();
+    const navigation = useNavigation();
     const currentLimit = useConfig('basic.maxCacheSize');
     const sizeQuery = useStreamingCacheSize();
     const { clearing, operationPending, clearMusicCache, clearImageCache } =
@@ -76,6 +79,10 @@ export function CacheSection() {
                 busy={clearing === 'image'}
                 disabled={operationPending}
                 onPress={clearImageCache}
+            />
+            <ActionRow
+                label={t('backupRestore.title')}
+                onPress={() => navigation.navigate('BackupRestore')}
             />
         </Section>
     );
