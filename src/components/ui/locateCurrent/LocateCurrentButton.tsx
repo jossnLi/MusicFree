@@ -1,9 +1,10 @@
 /**
  * 「定位到当前曲」浮标
  *
- * 位置：列表右下角，浮在列表自己的边界内——MusicBar 是列表的兄弟节点、接在其后，
- * 而浮标只在有当前曲时才可能出现（MusicBar 也正是无当前曲就不渲染），
- * 故浮标能出现的场合底部安全区必由 MusicBar 承接，bottom 量的是列表下缘、不会落进手势区。
+ * 位置：列表右下角，浮在列表自己的边界内。浮标只在有当前曲时才可能出现（MusicBar 也正是
+ * 无当前曲就不渲染），故能出现的场合底部安全区必由 MusicBar 承接：tab 页的播放条与 tab 栏
+ * 都压在页面上、不占布局，列表一路铺到屏幕底，这时由调用方把这一整条高度经 `bottomInset`
+ * 传下来（`MediaList.locateBottomInset`），浮标才抬得到玻璃条上方；栈页没有底部 chrome，不传。
  *
  * **水平方向刻意避开行尾的 ⋮**：每行「更多」按钮占最右一个 hitTarget（44dp），
  * 浮标若也贴右边缘就会盖住它，让那一行的 ⋮ 点不准——盖住「另一个按钮」比盖住行身
@@ -66,6 +67,7 @@ export function LocateCurrentButton({
     visible,
     onPress,
     rowGutter = 0,
+    bottomInset = 0,
 }: {
     visible: boolean;
     onPress: () => void;
@@ -75,6 +77,11 @@ export function LocateCurrentButton({
      * 浮标据此再往里收，才落在**行的**右缘而不是列表的右缘
      */
     rowGutter?: number;
+    /**
+     * 列表下缘压着的浮层高度（dp）：列表铺到屏幕底时，浮标要抬到迷你播放条 / tab 栏之上
+     * 才点得到。由 `MediaList` 透传，没有底部 chrome 的页面不传
+     */
+    bottomInset?: number;
 }) {
     const colors = useColors();
     const t = useT();
@@ -97,7 +104,7 @@ export function LocateCurrentButton({
 
     return (
         <Animated.View
-            style={[styles.root, animated]}
+            style={[styles.root, { bottom: space.lg + bottomInset }, animated]}
             /*
              * box-none 而非 auto：外层为了与行同宽是**满幅**的，若它自己也能当触摸目标，
              * 就会在列表底部横着吃掉一条 44dp 高的触摸带——滚动后 3s 内点不到最后一行。

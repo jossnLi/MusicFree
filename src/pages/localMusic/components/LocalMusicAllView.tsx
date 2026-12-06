@@ -1,16 +1,17 @@
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MediaList } from '@/components/ui/MediaList';
 import { paneRowStyleFor } from '@/components/ui/mediaListLayout';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { localMusic, useLocalMusicList } from '@/core/localMusic';
 import { player } from '@/core/player';
+import { space } from '@/design';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { mediaKey } from '@/utils/media';
 import { useCurrentMusicKey } from '@/widgets/hooks/useCurrentMusicKey';
+import { useTabPageBottomInset } from '@/widgets/MusicBar';
 import { MusicRow } from '@/widgets/MusicRow';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 
@@ -32,12 +33,13 @@ export function LocalMusicAllView() {
     const layoutClass = useLayoutClass();
     const paneRowStyle = paneRowStyleFor(layoutClass);
     const t = useT();
-    const insets = useSafeAreaInsets();
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
     const musicList = useLocalMusicList();
 
     const listContentStyle = useMemo(
-        () => ({ paddingBottom: insets.bottom }),
-        [insets.bottom],
+        () => ({ paddingBottom: space.lg + bottomInset }),
+        [bottomInset],
     );
 
     const playFrom = useCallback(
@@ -88,6 +90,7 @@ export function LocalMusicAllView() {
         <MediaList
             locateCurrent
             locateKey={currentKey}
+            locateBottomInset={bottomInset}
             inPane={inPane}
             data={musicList}
             renderItem={renderItem}

@@ -99,6 +99,13 @@ interface MediaListProps<T> {
      * 由调用方传入而非本组件读播放器：components 是纯 UI 层，不能 import core
      */
     locateKey?: string | null;
+    /**
+     * 列表下缘再往下压着多高（dp）的浮层（本仓是迷你播放条 + tab 栏）
+     *
+     * 只影响浮标：列表本身铺到这一层之下，浮标得抬到上面来，否则落在玻璃条底下点不到。
+     * 谁有底部 chrome 谁传，栈页不传
+     */
+    locateBottomInset?: number;
 }
 
 /**
@@ -138,6 +145,7 @@ export function MediaList<T>({
     keyboardShouldPersistTaps,
     locateCurrent = false,
     locateKey = null,
+    locateBottomInset = 0,
 }: MediaListProps<T>) {
     const colors = useColors();
     const t = useT();
@@ -269,6 +277,7 @@ export function MediaList<T>({
                 visible={locate.visible}
                 onPress={locate.locate}
                 rowGutter={rowGutter}
+                bottomInset={locateBottomInset}
             />
         </View>
     );

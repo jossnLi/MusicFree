@@ -30,6 +30,7 @@ import {
     player,
     useCanSkipInQueue,
     useCurrentMusic,
+    useHasCurrentMusic,
     usePlaybackState,
     useProgress,
 } from '@/core/player';
@@ -94,6 +95,9 @@ function MusicBarProgress() {
  *
  * floating：浮起形态——不贴边、不铺满，改成一张离底一档的圆角卡（首页在用）。
  * 内容与交互完全一致，只换外壳：卡自带发丝边与高程，页面因此能露出自己的背景。
+ *
+ * 压在 tab 栏上时（aboveTabBar）一律浮起、不占布局：内容铺到屏幕底、从条下方穿过，
+ * 列表按 useTabPageBottomInset 自己垫底，页面高度不会因此缩一档。
  */
 export function MusicBar({
     floating = false,
@@ -103,13 +107,13 @@ export function MusicBar({
 }: {
     floating?: boolean;
     /**
-     * 胶囊形态：留在布局里、左右各让一档的白色圆角条（tab 页用）。
-     * 与 floating 同一套材质，只是不绝对浮起——列表因此不会被压在条下面
+     * 胶囊形态：与 floating 同一套材质、同样压在内容之上，只是不垫那层内容渐隐（列表页用）。
+     * 底下没有 tab 栏（栈页，如搜索页）时改为留在布局里，自己承接底部安全区
      */
     capsule?: boolean;
     /**
-     * 底下压着常驻 tab 栏：自己让出它的整条高度（胶囊 + 安全区）再多一档。
-     * tab 栏现在是压在页面之上的浮层、不再占布局，不让位就会和它叠在一起
+     * 底下压着常驻 tab 栏：让出 tab 胶囊 + 安全区的整条高度再多一档，并因此一定浮起。
+     * 让位只决定玻璃条自己停在哪——tab 栏不占布局，内容照旧铺到屏幕底、从条下方穿过
      */
     aboveTabBar?: boolean;
     /**
@@ -353,19 +357,26 @@ export function MusicBar({
             </View>
         );
 
-        if (floating) {
-            // 浮起形态：绝对压在内容之上，内容从玻璃条下方穿过
+        // 压着 tab 栏的场合一律浮起：tab 栏本身就是压在页面上的浮层，播放条再留在布局里
+        // 就白占掉页面底部一档、把内容全顶上去了。列表按 useTabPageBottomInset 自己垫底
+        if (floating || aboveTabBar) {
             return (
                 <View style={styles.floatOuter} pointerEvents="box-none">
                     {/* 播放条上方的内容渐隐：内容化进底色，玻璃才有一层安静的背景 */}
-                    <LinearGradient
-                        pointerEvents="none"
-                        colors={[
-                            colord(colors.background).alpha(0).toRgbString(),
-                            colord(colors.background).alpha(0.96).toRgbString(),
-                        ]}
-                        style={styles.floatScrim}
-                    />
+                    {floating ? (
+                        <LinearGradient
+                            pointerEvents="none"
+                            colors={[
+                                colord(colors.background)
+                                    .alpha(0)
+                                    .toRgbString(),
+                                colord(colors.background)
+                                    .alpha(0.96)
+                                    .toRgbString(),
+                            ]}
+                            style={styles.floatScrim}
+                        />
+                    ) : null}
                     {card}
                     <View
                         style={{
@@ -377,7 +388,7 @@ export function MusicBar({
             );
         }
 
-        // 胶囊形态：留在布局里（tab 页用），内容到此为止，不再被玻璃压住
+        // 底下没有 tab 栏的栈页（搜索页）：留在布局里，自己承接底部安全区，内容不被玻璃压住
         return (
             <View
                 style={[
@@ -402,6 +413,27 @@ export function MusicBar({
         >
             {content}
         </View>
+    );
+}
+
+/**
+ * 浮起卡片自身的视觉高度（dp）：卡片不给上下内距，高度就是那条内容行——胶囊形态用常规行高，
+ * 浮起形态用矮一档的 rowFloat。页面垫底按高的那头算，矮窗里多出来的一档只是空余
+ */
+const MUSIC_BAR_CARD_HEIGHT = layout.miniPlayerHeight;
+
+/**
+ * tab 页列表末尾要留的高度（dp）：迷你播放条卡片 + 底部 tab 胶囊
+ *
+ * 两者都是压在页面上的浮层、不占布局：页面内容铺到屏幕底，列表自己让出这一档，
+ * 末行才翻得到胶囊上沿。没有当前曲（播放条不渲染）时只剩 tab 栏
+ */
+export function useTabPageBottomInset(): number {
+    const insets = useSafeAreaInsets();
+    const hasPlayer = useHasCurrentMusic();
+    return (
+        tabBarHeightFor(insets.bottom) +
+        (hasPlayer ? space.sm + MUSIC_BAR_CARD_HEIGHT : 0)
     );
 }
 

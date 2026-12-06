@@ -2,14 +2,12 @@ import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Loading } from '@/components/ui/Loading';
 import { MediaCard } from '@/components/ui/MediaCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
-import { useHasCurrentMusic } from '@/core/player';
 import { defaultRecommendTagOf } from '@/core/plugin';
 import { layout, space } from '@/design';
 import { useGutterExtra } from '@/hooks/useContentColumn';
@@ -20,6 +18,7 @@ import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { mediaKey } from '@/utils/media';
 import { firstNonBlank } from '@/utils/text';
+import { useTabPageBottomInset } from '@/widgets/MusicBar';
 import { showRecommendTagPanel } from '@/widgets/overlays/RecommendTagPanel';
 
 import { useRecommendPlaylists } from '../hooks/useRecommendPlaylists';
@@ -65,8 +64,6 @@ function RecommendCell({
 export function RecommendSourceView({ plugin }: { plugin: Plugin }) {
     const t = useT();
     const navigation = useNavigation();
-    const insets = useSafeAreaInsets();
-    const hasCurrent = useHasCurrentMusic();
 
     const tagsQuery = useRecommendTags(plugin);
     const tags = tagsQuery.data;
@@ -170,13 +167,15 @@ export function RecommendSourceView({ plugin }: { plugin: Plugin }) {
 
     // 平板：行自带 16 内距，再补 16 落到内容线 32（手机 gutterExtra 为 undefined、不变）
     const gutterExtra = useGutterExtra();
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
     const contentStyle = useMemo(
         () => ({
             paddingTop: space.sm,
-            paddingBottom: space.lg + (hasCurrent ? 0 : insets.bottom),
+            paddingBottom: space.lg + bottomInset,
             ...gutterExtra,
         }),
-        [hasCurrent, insets.bottom, gutterExtra],
+        [bottomInset, gutterExtra],
     );
 
     // tags 是分类与列表的前提：首屏 loading / 失败 / 无可选分类都走全屏面板（不在分类带位置放小 loading / 重试）

@@ -1,12 +1,13 @@
 import { useCallback, useMemo } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListItem } from '@/components/ui/ListItem';
 import { MediaList } from '@/components/ui/MediaList';
 import { Text } from '@/components/ui/Text';
 import { useLocalCollections } from '@/core/localMusic';
+import { space } from '@/design';
 import { useT } from '@/i18n';
 import { firstNonBlank } from '@/utils/text';
+import { useTabPageBottomInset } from '@/widgets/MusicBar';
 
 import { CollectionCover } from './CollectionCover';
 
@@ -64,12 +65,13 @@ export function ArtistsView({
     inPane?: boolean;
 }) {
     const t = useT();
-    const insets = useSafeAreaInsets();
     const artists = useLocalCollections('artists');
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
 
     const contentStyle = useMemo(
-        () => ({ paddingBottom: insets.bottom }),
-        [insets.bottom],
+        () => ({ paddingBottom: space.lg + bottomInset }),
+        [bottomInset],
     );
 
     const renderItem = useCallback(

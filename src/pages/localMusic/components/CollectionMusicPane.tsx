@@ -21,6 +21,7 @@ import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { mediaKey } from '@/utils/media';
 import { useCurrentMusicKey } from '@/widgets/hooks/useCurrentMusicKey';
+import { useTabPageBottomInset } from '@/widgets/MusicBar';
 import { MusicRow } from '@/widgets/MusicRow';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 import { PlayAllBar } from '@/widgets/PlayAllBar';
@@ -53,6 +54,8 @@ export function CollectionMusicPane({
         selected?.view ?? 'folders',
         selected?.collectionKey ?? '',
     );
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
 
     /*
      * 点歌 = 用本集合替换队列再播，与竖屏集合详情页一致
@@ -148,6 +151,7 @@ export function CollectionMusicPane({
             <MediaList
                 locateCurrent
                 locateKey={currentKey}
+                locateBottomInset={bottomInset}
                 // key：换集合回到列表顶部，不继承上一个集合的滚动位
                 key={`${selected.view}:${selected.collectionKey}`}
                 inPane
@@ -155,6 +159,10 @@ export function CollectionMusicPane({
                 keyExtractor={mediaKey}
                 renderItem={renderItem}
                 ListHeaderComponent={listHeader}
+                // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+                contentContainerStyle={{
+                    paddingBottom: space.lg + bottomInset,
+                }}
                 empty={{
                     icon: 'list-music',
                     title: t('localMusic.empty.title'),

@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Icon } from '@/components/ui/Icon';
@@ -12,13 +11,13 @@ import { Loading } from '@/components/ui/Loading';
 import { MediaCover } from '@/components/ui/MediaCover';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
-import { useHasCurrentMusic } from '@/core/player';
 import { layout, radius, space, useColors } from '@/design';
 import { useGutterExtra } from '@/hooks/useContentColumn';
 import { useFullWidthGridColumns } from '@/hooks/useFullWidthGridColumns';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { firstNonBlank } from '@/utils/text';
+import { useTabPageBottomInset } from '@/widgets/MusicBar';
 
 import { useTopLists } from '../hooks/useTopLists';
 
@@ -131,8 +130,6 @@ export function TopListSourceView({
     const t = useT();
     const colors = useColors();
     const navigation = useNavigation();
-    const insets = useSafeAreaInsets();
-    const hasCurrent = useHasCurrentMusic();
     const { data, isLoading, isLoadingError, refetch } = useTopLists(plugin);
     const { columns, onLayout: onGridLayout } = useFullWidthGridColumns(
         RANK_CELL_IDEAL,
@@ -197,14 +194,15 @@ export function TopListSourceView({
         return out;
     }, [data, columns, t]);
 
-    // MusicBar 在布局里承接底部安全区；缺席时列表自让出，避免最后一排被手势区遮挡
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
     const gutterExtra = useGutterExtra();
     const contentStyle = useMemo(
         () => ({
-            paddingBottom: space.lg + (hasCurrent ? space.sm : insets.bottom),
+            paddingBottom: space.lg + bottomInset,
             ...gutterExtra,
         }),
-        [hasCurrent, insets.bottom, gutterExtra],
+        [bottomInset, gutterExtra],
     );
 
     const openTopList = useCallback(

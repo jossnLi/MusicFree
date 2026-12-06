@@ -2,7 +2,6 @@ import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePressAnimation } from '@/components/hooks/usePressAnimation';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
@@ -15,6 +14,7 @@ import {
 } from '@/hooks/useGridColumns';
 import { useT } from '@/i18n';
 import { firstNonBlank } from '@/utils/text';
+import { useTabPageBottomInset } from '@/widgets/MusicBar';
 
 import { CollectionCover } from './CollectionCover';
 
@@ -88,8 +88,9 @@ export function AlbumsView({
     availableWidth?: number;
 }) {
     const t = useT();
-    const insets = useSafeAreaInsets();
     const albums = useLocalCollections('albums');
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
     // 等权封面格：宽屏加列铺满，手机上算出来仍是两列
     const windowColumns = useGridColumns(COVER_IDEAL_WIDTH);
     const columns =
@@ -104,10 +105,10 @@ export function AlbumsView({
     const contentStyle = useMemo(
         () => ({
             padding: space.sm,
-            paddingBottom: insets.bottom,
+            paddingBottom: space.lg + bottomInset,
             ...(albums.length === 0 ? { flexGrow: 1 } : null),
         }),
-        [insets.bottom, albums.length],
+        [bottomInset, albums.length],
     );
 
     const renderItem = useCallback(

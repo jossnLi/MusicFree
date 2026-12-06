@@ -1,7 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
@@ -14,10 +13,9 @@ import {
     type ActiveDownloadRecord,
     type DownloadedEntry,
 } from '@/core/download';
-import { useHasCurrentMusic } from '@/core/player';
 import { layout, space } from '@/design';
 import { useT } from '@/i18n';
-import { MusicBar } from '@/widgets/MusicBar';
+import { MusicBar, useTabPageBottomInset } from '@/widgets/MusicBar';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 
 import { showDownloadOverflowMenu } from './actions';
@@ -48,8 +46,8 @@ type Row =
  */
 export default function DownloadManagerScreen() {
     const t = useT();
-    const insets = useSafeAreaInsets();
-    const hasCurrent = useHasCurrentMusic();
+    // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
+    const bottomInset = useTabPageBottomInset();
 
     const summary = useDownloadSummary();
     const inProgress = useDownloadTasks('inProgress');
@@ -225,14 +223,10 @@ export default function DownloadManagerScreen() {
                     getItemType={row => row.type}
                     renderItem={renderItem}
                     showsVerticalScrollIndicator={false}
-                    // 播放条在布局里（胶囊），列表只需让出安全区
+                    // 播放条与 tab 栏都浮在页面之上，列表只需让出它们叠加后的高度
                     contentContainerStyle={[
                         styles.content,
-                        {
-                            paddingBottom:
-                                space.lg +
-                                (hasCurrent ? space.sm : insets.bottom),
-                        },
+                        { paddingBottom: space.lg + bottomInset },
                     ]}
                 />
             )}
