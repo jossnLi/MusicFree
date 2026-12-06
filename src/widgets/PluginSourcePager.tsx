@@ -94,6 +94,7 @@ function SourceTabBar({
             ref={scrollRef}
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.bar}
             contentContainerStyle={
                 gutterExtra
                     ? [styles.barContent, gutterExtra]
@@ -257,6 +258,13 @@ export function PluginSourcePager({
 
 const styles = StyleSheet.create({
     fill: { flex: 1 },
+    /**
+     * 收住 ScrollView 默认的 flexGrow:1 —— 否则这一排胶囊会把手伸到 pager 的高度里，
+     * 与场景各分一半，上下各留一大块空白；这里只按胶囊自身高度占位
+     */
+    bar: {
+        flexGrow: 0,
+    },
     barContent: {
         alignItems: 'center',
         gap: space.sm,

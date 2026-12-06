@@ -8,7 +8,6 @@ import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
 import { useHistory } from '@/core/history';
 import {
-    borderWidth,
     elevation,
     iconStroke,
     pressScale,
@@ -121,17 +120,14 @@ const styles = StyleSheet.create({
         height: CARD_HEIGHT,
         padding: space.md + 2,
         borderRadius: radius['2xl'],
-        borderWidth: borderWidth.hairline,
         ...elevation.sm,
     },
     /** 透出环境光的玻璃卡面：白得不够就成贴纸，太透又压不住封面 */
     cardLight: {
         backgroundColor: 'rgba(255,255,255,0.56)',
-        borderColor: 'rgba(255,255,255,0.72)',
     },
     cardDark: {
         backgroundColor: 'rgba(34,34,37,0.58)',
-        borderColor: 'rgba(255,255,255,0.14)',
     },
     iconWell: {
         width: COVER,
