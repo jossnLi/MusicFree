@@ -1,0 +1,29 @@
+name: Build Android (push)
+
+# master 每次推送自动构建 APK，产物在该次运行的 Artifacts（保留 30 天），不对外发版。
+#   - 复用 build-android.yml，构建 / 签名 / ccache / 上传逻辑不变，这里只负责触发并显式传参
+#     （传了 build_type 与 abi，ccache 的 key 才和手动构建、发版构建落在同一组，能命中同一份缓存）。
+#   - 仅仓库拥有者的推送会真正构建，其余推送只是跳过（见 build-android.yml 的 owner 校验）。
+#   - 发版流程自己会构建，这里会再跑一次属于正常冗余；发版 bot 的提交走 GITHUB_TOKEN，不会触发本工作流。
+run-name: 构建 Android（release / all）· ${{ github.ref_name }}
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-push-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建
+    uses: ./.github/workflows/build-android.yml
+    with:
+      ref: ${{ github.sha }}
+      build_type: release
+      abi: all
+    secrets: inherit

@@ -16,6 +16,7 @@
 - 输入版本号后，可一键整理更新日志、更新项目版本号，并构建和发布新版本。
 - Issue 连续 60 天无活动时会被标记为 stale，再过 14 天仍无活动则自动关闭。
 - JS 打包从 React Native CLI 改为 Expo CLI，Android 和 iOS 构建均使用 `expo export:embed`。本地调试先运行 `npm start`（`expo start`），再另开终端运行 `npm run android` 或 `npm run ios`。
+- master 每次推送后自动构建 release / 全 ABI 的 APK，产物在该次运行的 Actions Artifacts 里，保留 30 天；构建仍只认仓库拥有者的推送，发版流程的构建不受影响。
 
 ### 修复
 
