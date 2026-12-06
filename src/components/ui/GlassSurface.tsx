@@ -46,11 +46,7 @@ export function GlassSurface({
             style={[
                 flush ? styles.shellFlush : styles.shell,
                 { borderRadius },
-                flush
-                    ? { borderColor: colors.border }
-                    : dark
-                    ? styles.shellDark
-                    : styles.shellLight,
+                flush ? null : dark ? styles.shellDark : styles.shellLight,
                 style,
             ]}
         >
@@ -73,9 +69,9 @@ export function GlassSurface({
                                   'rgba(255,255,255,0.06)',
                               ]
                             : [
-                                  'rgba(120,120,128,0.06)',
-                                  'rgba(120,120,128,0.035)',
-                                  'rgba(120,120,128,0.05)',
+                                  'rgba(120,120,128,0.10)',
+                                  'rgba(120,120,128,0.085)',
+                                  'rgba(120,120,128,0.095)',
                               ]
                         : dark
                         ? [
@@ -93,18 +89,18 @@ export function GlassSurface({
                 end={{ x: 0.9, y: 1 }}
                 style={StyleSheet.absoluteFill}
             />
-            {/* 顶部镜面弧：一条很亮的发丝高光（齐平档不画，画了就是一层釉） */}
-            {flush ? null : (
-                <LinearGradient
-                    pointerEvents="none"
-                    colors={
-                        dark
-                            ? ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']
-                            : ['rgba(255,255,255,0.66)', 'rgba(255,255,255,0)']
-                    }
-                    style={styles.sheen}
-                />
-            )}
+            {/* 顶部镜面弧：悬浮档是一条很亮的发丝高光；齐平档只用一层极淡的受光，不描边 */}
+            <LinearGradient
+                pointerEvents="none"
+                colors={
+                    dark
+                        ? ['rgba(255,255,255,0.10)', 'rgba(255,255,255,0)']
+                        : flush
+                        ? ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0)']
+                        : ['rgba(255,255,255,0.66)', 'rgba(255,255,255,0)']
+                }
+                style={styles.sheen}
+            />
             <View style={[styles.content, contentStyle]}>{children}</View>
         </View>
     );
@@ -115,9 +111,9 @@ const styles = StyleSheet.create({
         borderWidth: StyleSheet.hairlineWidth * 2,
         overflow: 'hidden',
     },
-    /** 齐平档：只留一条发丝边，无投影、无高光，控件不脱离页面 */
+    /** 齐平档：没有描边，只用一层极薄的灰色底把形状托住，控件完全贴着页面 */
     shellFlush: {
-        borderWidth: StyleSheet.hairlineWidth,
+        borderWidth: 0,
         overflow: 'hidden',
     },
     shellLight: {
