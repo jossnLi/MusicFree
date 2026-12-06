@@ -84,7 +84,7 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     const hasBackground = useHasBackgroundLayer();
     // 订阅一次 locale：既驱动 t() 的重取，也给「语言」行取当前语言名
     const locale = useAtomValue(localeAtom);
-    // 抽屉嵌在根 stack 内，跳其它路由取父导航；先关抽屉再跳，避免停留在新屏之上
+    // 抽屉挂在根 stack 下（Home 路由），跳其它路由取父导航；先关抽屉再跳，避免停留在新屏之上
     const rootNav =
         props.navigation.getParent<NavigationProp<DevStackParamList>>();
     const { closeDrawer } = props.navigation;

@@ -2,9 +2,11 @@ import { DrawerActions, useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
+import { tabBarHeightFor } from '@/components/layout/tabBarLayout';
 import { showToast } from '@/components/overlay';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import {
@@ -58,7 +60,7 @@ function chunkRows<T>(items: readonly T[]): T[][] {
  * 之后才是一排入口与封面网格——封面永远是主角，入口只负责指向。
  * 单个 FlashList 承载网格，header 只订阅当前 tab 与歌单数据，高度稳定；
  * 宽屏下 header 与网格都限宽 listContentMaxWidth 居中，与其余媒体列表同一条内容列。
- * 抽屉在 app/navigation/HomeDrawer 外包（仅 Home 有抽屉）。
+ * 抽屉在 app/navigation/HomeDrawer 外整个 tab 壳上包了一层（见那里的说明）。
  */
 export default function HomeScreen() {
     const t = useT();
@@ -67,6 +69,7 @@ export default function HomeScreen() {
     const local = useLocalPlaylists();
     const starred = useStarredPlaylists();
     const { width } = useWindowDimensions();
+    const insets = useSafeAreaInsets();
     // 卡片宽度按限宽后的内容列算：宽屏上与列表行同列，手机上就是整宽减两侧内容线
     const contentWidth =
         Math.min(width, layout.listContentMaxWidth) - layout.screenGutter * 2;
@@ -218,7 +221,14 @@ export default function HomeScreen() {
                     getItemType={row => row.kind}
                     renderItem={renderItem}
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.content}
+                    // 播放条与 tab 栏都是压在页面上的浮层，末行要让出两者叠加后的整条高度
+                    contentContainerStyle={[
+                        styles.content,
+                        {
+                            paddingBottom:
+                                LIST_BOTTOM + tabBarHeightFor(insets.bottom),
+                        },
+                    ]}
                     ListHeaderComponent={
                         <View style={styles.header}>
                             <View style={styles.gutter}>
@@ -243,11 +253,14 @@ export default function HomeScreen() {
                     }
                 />
             </View>
-            {/* 底部 8dp：上方的液态玻璃卡与下方的 tab 栏之间留一线，避免两层玻璃黏成一块 */}
-            <MusicBar floating bottomInset={space.sm} />
+            {/* 浮在 tab 栏上方：tab 栏是压在页面上的浮层，播放条自己让出它的整条高度 */}
+            <MusicBar floating aboveTabBar />
         </Screen>
     );
 }
+
+/** 网格末尾的呼吸留白（dp）：浮起播放条整条高度 + 一档余地，tab 栏的高度另加 */
+const LIST_BOTTOM = space['3xl'] * 2 + space.xl;
 
 const styles = StyleSheet.create({
     /** 顶栏透明：环境光从屏幕顶端铺下来，顶栏不能自己糊一层底把它截断 */
@@ -260,8 +273,7 @@ const styles = StyleSheet.create({
     },
     content: {
         paddingTop: space.sm,
-        /** 播放条是绝对浮在列表之上的，底部要留出它整条的高度，末行才不会被压在玻璃下面 */
-        paddingBottom: space['3xl'] * 2 + space.xl,
+        paddingBottom: LIST_BOTTOM,
     },
     header: {
         gap: space.lg,

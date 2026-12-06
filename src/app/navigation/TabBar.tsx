@@ -4,6 +4,10 @@
  * 与播放条同一套材质：背景模糊 + 极薄的半透明白 + 顶部镜面高光 + 1px 发丝边 + 外投影。
  * 胶囊左右各让出一档、底部让出安全区，因此不再是一条贴边的实心横条，
  * 页面背景会从胶囊四周透出来，两枚胶囊之间也留一道缝。
+ *
+ * 它是**压在页面之上的浮层**（MainTabs 里 tabBarStyle 取 absolute），不占场景高度：
+ * 页面自己的背景 / 壁纸因此能一路铺到屏幕底，列表滚到末尾会从胶囊下方穿过、被模糊吃掉——
+ * 这条栏属于页面，而不是页面外面另起一条底栏
  */
 import { CommonActions } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
@@ -11,6 +15,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+    TAB_CAPSULE_BOTTOM_MIN,
+    TAB_CAPSULE_HEIGHT,
+    tabBarHeightFor,
+} from '@/components/layout/tabBarLayout';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { iconStroke, layout, radius, space, useColors } from '@/design';
@@ -22,19 +31,8 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
 /** 图标 22：比页面内的 20 重一点，才托得住底部这档小尺寸字 */
 const TAB_ICON_SIZE = 22;
-/** 胶囊高度（不含安全区） */
-const CAPSULE_HEIGHT = 62;
 /** 胶囊左右让出的宽度 */
 const CAPSULE_INSET = 12;
-/** 胶囊距屏幕底的最小距离（无安全区时） */
-const CAPSULE_BOTTOM_MIN = 10;
-
-/**
- * 底部 tab 栏占掉的总高度（含安全区）：页面据此给列表留白，
- * 播放条据此上移——两处都从这里取，不再各自写死数字
- */
-export const tabBarHeightFor = (insetBottom: number): number =>
-    CAPSULE_HEIGHT + Math.max(insetBottom, CAPSULE_BOTTOM_MIN);
 
 /** 路由名 → 图标。没登记的（未来新增 tab）不画图标，只留文字 */
 const TAB_ICONS: Record<string, IconName> = {
@@ -70,11 +68,17 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
     return (
         <View
+            // 整条栏是压在页面上的浮层：胶囊以外的透明区域必须放行触摸，
+            // 否则屏幕最下面这一横条里的页面内容点不到
+            pointerEvents="box-none"
             style={[
                 styles.band,
                 {
                     height: tabBarHeightFor(insets.bottom),
-                    paddingBottom: Math.max(insets.bottom, CAPSULE_BOTTOM_MIN),
+                    paddingBottom: Math.max(
+                        insets.bottom,
+                        TAB_CAPSULE_BOTTOM_MIN,
+                    ),
                 },
             ]}
         >
@@ -206,7 +210,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
     },
     capsule: {
-        height: CAPSULE_HEIGHT,
+        height: TAB_CAPSULE_HEIGHT,
         borderRadius: radius.full,
         borderWidth: StyleSheet.hairlineWidth * 2,
         overflow: 'hidden',
@@ -242,7 +246,7 @@ const styles = StyleSheet.create({
     },
     cell: {
         flex: 1,
-        height: CAPSULE_HEIGHT,
+        height: TAB_CAPSULE_HEIGHT,
         alignItems: 'center',
         justifyContent: 'center',
         gap: 2,

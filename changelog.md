@@ -24,6 +24,8 @@
 - JS 打包从 React Native CLI 改为 Expo CLI，Android 和 iOS 构建均使用 `expo export:embed`。本地调试先运行 `npm start`（`expo start`），再另开终端运行 `npm run android` 或 `npm run ios`。
 - master 每次推送后自动构建 release / 全 ABI 的 APK，产物在该次运行的 Actions Artifacts 里，保留 30 天；构建仍只认仓库拥有者的推送，发版流程的构建不受影响。
 - 本地音乐、下载管理、榜单、推荐歌单四个 tab 页的大标题不再向右缩进，与内容左缘对齐；底部播放条与 tab 栏之间留出一档间隙，两条玻璃条不再黏在一起。
+- 底部 tab 栏改为压在页面之上的浮层：页面背景与壁纸一路铺到屏幕底，列表滚到末尾从玻璃胶囊下方穿过，不再在页面外另起一条底栏。
+- 抽屉移到 tab 栏之外（包住整个 tab 壳），展开时面板与遮罩铺满整窗、盖住底部 tab 栏，不再只压到胶囊上沿。
 
 ### 修复
 

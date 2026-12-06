@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
-import { space } from '@/design';
 import { useT } from '@/i18n';
 import { MusicBar } from '@/widgets/MusicBar';
 import { PluginSourcePager } from '@/widgets/PluginSourcePager';
@@ -45,8 +44,8 @@ export default function TopListScreen() {
                 methods={TOPLIST_METHODS}
                 renderSource={renderSource}
             />
-            {/* 底部一档：胶囊与下方 tab 栏之间留一线，避免两层玻璃黏成一块 */}
-            <MusicBar capsule bottomInset={space.sm} />
+            {/* 胶囊浮在 tab 栏上方：tab 栏是压在页面上的浮层，播放条自己让出它的整条高度 */}
+            <MusicBar capsule aboveTabBar />
         </Screen>
     );
 }

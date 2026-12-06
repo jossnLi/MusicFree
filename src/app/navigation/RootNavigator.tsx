@@ -38,7 +38,7 @@ import SettingsScreen from '@/pages/settings';
 import ThemeEditorScreen from '@/pages/themeEditor';
 import TopListDetailScreen from '@/pages/topListDetail';
 
-import { MainTabs } from './MainTabs';
+import { HomeDrawer } from './HomeDrawer';
 
 import type { DevStackParamList } from './routes';
 
@@ -59,7 +59,8 @@ export function RootNavigator() {
                 freezeOnBlur: true,
             }}
         >
-            <Stack.Screen name="Home" component={MainTabs} />
+            {/* Home = 抽屉包住整个 tab 壳：抽屉面板要能压住底部 tab 栏（见 HomeDrawer） */}
+            <Stack.Screen name="Home" component={HomeDrawer} />
             <Stack.Screen name="SearchPage" component={SearchPageScreen} />
             <Stack.Screen name="History" component={HistoryScreen} />
             <Stack.Screen

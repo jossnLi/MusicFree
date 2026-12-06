@@ -11,7 +11,6 @@ import {
     useLocalMusicList,
     useScanStatus,
 } from '@/core/localMusic';
-import { space } from '@/design';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { formatFileSize } from '@/utils/number';
@@ -182,8 +181,8 @@ export default function LocalMusicScreen() {
                     </View>
                 </>
             )}
-            {/* 底部一档：胶囊与下方 tab 栏之间留一线，避免两层玻璃黏成一块 */}
-            <MusicBar capsule bottomInset={space.sm} />
+            {/* 胶囊浮在 tab 栏上方：tab 栏是压在页面上的浮层，播放条自己让出它的整条高度 */}
+            <MusicBar capsule aboveTabBar />
         </Screen>
     );
 }

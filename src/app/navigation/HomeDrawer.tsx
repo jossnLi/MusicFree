@@ -6,14 +6,14 @@ import { useWindowDimensions } from 'react-native';
 
 import { radius, useColors } from '@/design';
 import { useT } from '@/i18n';
-import HomeScreen from '@/pages/home';
 import { colord } from '@/utils/color';
 
 import { DrawerContent } from './DrawerContent';
+import { MainTabs } from './MainTabs';
 
-/** Home 作用域抽屉参数表（单屏=首页内容；抽屉面板承载工具/设置入口） */
+/** 抽屉参数表：单屏 = 整个 tab 壳（底部 tab 栏在它内部） */
 type HomeDrawerParamList = {
-    HomeContent: undefined;
+    MainTabs: undefined;
 };
 
 /** 抽屉宽度封顶（dp）：再宽就不像「侧边」而像半个页面 */
@@ -31,7 +31,14 @@ function renderDrawerContent(props: DrawerContentComponentProps) {
     return <DrawerContent {...props} />;
 }
 
-/** Home 路由 = 左侧抽屉（front 覆盖 + scrim）包裹首页内容；仅 Home 有抽屉，其余屏无 */
+/**
+ * Home 路由 = 左侧抽屉（front 覆盖 + scrim）包住**整个 tab 壳**
+ *
+ * 抽屉必须在 tab 导航器**外面**：反过来（抽屉住在 Home 这个 tab 里）时，
+ * 面板与遮罩都被裁在场景盒子里，而 tab 栏是 tab 导航器的兄弟节点、画在场景之后，
+ * 于是抽屉只能压到 tab 栏上沿为止，底部那枚玻璃胶囊照旧露在外面。
+ * 包到外面之后面板与遮罩铺满整窗，收起时首页照常。
+ */
 export function HomeDrawer() {
     const t = useT();
     const colors = useColors();
@@ -62,7 +69,7 @@ export function HomeDrawer() {
             }}
             drawerContent={renderDrawerContent}
         >
-            <Drawer.Screen name="HomeContent" component={HomeScreen} />
+            <Drawer.Screen name="MainTabs" component={MainTabs} />
         </Drawer.Navigator>
     );
 }

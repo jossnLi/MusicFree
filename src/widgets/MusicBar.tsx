@@ -22,6 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { tabBarHeightFor } from '@/components/layout/tabBarLayout';
 import { IconButton, iconButtonEdgeInset } from '@/components/ui/IconButton';
 import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
@@ -99,6 +100,7 @@ function MusicBarProgress() {
 export function MusicBar({
     floating = false,
     capsule = false,
+    aboveTabBar = false,
     bottomInset,
 }: {
     floating?: boolean;
@@ -108,14 +110,23 @@ export function MusicBar({
      */
     capsule?: boolean;
     /**
-     * 底部安全区的接管值（dp）：默认自己扛 inset。
-     * 底下有常驻 tab 栏时传 0 或一档小间距——安全区已经由 tab 栏吃掉，这里再扛一次会多出一条空带
+     * 底下压着常驻 tab 栏：自己让出它的整条高度（胶囊 + 安全区）再多一档。
+     * tab 栏现在是压在页面之上的浮层、不再占布局，不让位就会和它叠在一起
+     */
+    aboveTabBar?: boolean;
+    /**
+     * 底部留白的接管值（dp）：默认自己扛 inset。
+     * 只在特殊版面才传——常规 tab 页用 aboveTabBar，不再各自写死
      */
     bottomInset?: number;
 } = {}) {
     const t = useT();
     const colors = useColors();
     const insets = useSafeAreaInsets();
+    // 底部垫高：aboveTabBar 时连 tab 栏一起让出来，否则按安全区自己扛
+    const padBottom =
+        bottomInset ??
+        (aboveTabBar ? tabBarHeightFor(insets.bottom) + space.sm : undefined);
     const navigation = useNavigation();
     const current = useCurrentMusic();
     // 平板：条本身仍通栏铺 surface，内容收进与列表同一媒体行列（手机 undefined，styles.row 原样）
@@ -395,8 +406,7 @@ export function MusicBar({
                     <View
                         style={{
                             height:
-                                bottomInset ??
-                                Math.max(insets.bottom, space.md),
+                                padBottom ?? Math.max(insets.bottom, space.md),
                         }}
                     />
                 </View>
@@ -410,7 +420,7 @@ export function MusicBar({
                     styles.capsuleBand,
                     {
                         paddingBottom:
-                            bottomInset ?? Math.max(insets.bottom, space.md),
+                            padBottom ?? Math.max(insets.bottom, space.md),
                     },
                 ]}
             >
@@ -423,7 +433,7 @@ export function MusicBar({
         <View
             style={{
                 backgroundColor: colors.surface,
-                paddingBottom: bottomInset ?? insets.bottom,
+                paddingBottom: padBottom ?? insets.bottom,
             }}
         >
             {content}
