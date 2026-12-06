@@ -10,9 +10,8 @@
  * 由各自按 tabBarLayout.tabBarHeightFor 让位，导航器不再替它们扣高度
  */
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { tabBarHeightFor } from '@/components/layout/tabBarLayout';
 import DownloadManagerScreen from '@/pages/downloadManager';
 import HomeScreen from '@/pages/home';
 import LocalMusicScreen from '@/pages/localMusic';
@@ -25,11 +24,20 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
 const Tab = createBottomTabNavigator();
 
-/** tabBar 用渲染函数接自己的实现：默认条在深色下是实心块，与玻璃播放条打架 */
-const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
+/**
+ * tabBar 用渲染函数接自己的实现：默认条在深色下是实心块，与玻璃播放条打架
+ *
+ * 外壳自己绝对定位：`options.tabBarStyle` 只有默认那套 BottomTabBar 会消费，
+ * 交给渲染函数的自定义条拿不到——不在这里钉住，它就在 flex 列里占掉场景的高度，
+ * 页面底部（迷你播放条）再按 tabBarHeightFor 让位就让了两次
+ */
+const renderTabBar = (props: BottomTabBarProps) => (
+    <View style={styles.tabBarLayer} pointerEvents="box-none">
+        <TabBar {...props} />
+    </View>
+);
 
 export function MainTabs() {
-    const insets = useSafeAreaInsets();
     return (
         <Tab.Navigator
             tabBar={renderTabBar}
@@ -38,15 +46,6 @@ export function MainTabs() {
                 // 与根栈一致：被压在下面的 tab 不再跟着播放进度重渲，切回来一次补齐
                 freezeOnBlur: true,
                 sceneStyle: { backgroundColor: 'transparent' },
-                // 高度交给玻璃胶囊自己算（胶囊 + 安全区），默认那条 49dp 会把它压扁。
-                // absolute：栏压在页面之上而不是页面之外，页面背景因此能铺到屏幕底
-                tabBarStyle: {
-                    position: 'absolute',
-                    height: tabBarHeightFor(insets.bottom),
-                    backgroundColor: 'transparent',
-                    borderTopWidth: 0,
-                    elevation: 0,
-                },
             }}
         >
             <Tab.Screen name="Home" component={HomeScreen} />
@@ -63,3 +62,13 @@ export function MainTabs() {
         </Tab.Navigator>
     );
 }
+
+const styles = StyleSheet.create({
+    /** 栏的外壳：贴在窗口底边、不参与布局，页面因此能铺到屏幕底 */
+    tabBarLayer: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
+});
