@@ -8,7 +8,7 @@ import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
 import { useHistory } from '@/core/history';
 import {
-    elevation,
+    borderWidth,
     iconStroke,
     pressScale,
     radius,
@@ -16,7 +16,6 @@ import {
     useColors,
 } from '@/design';
 import { useT } from '@/i18n';
-import { colord } from '@/utils/color';
 import { firstNonBlank } from '@/utils/text';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -32,16 +31,15 @@ const RECENT_TITLES = 3;
  * 「继续收听」：首页的主视觉卡
  *
  * 音乐 App 的首屏通常只有一张大卡——最近在听的那张专辑。这里把 88 的封面直接摆在最左，
- * 右侧两行文字，整体是一块抬起的面（发丝边 + 浅高程），在一堆封面网格之上先给出「从哪接上」。
+ * 右侧两行文字，整张卡是一块**实色面**（surface + 发丝边），与页面上的其余白卡同一材质。
  * 没有封面或历史为空时退回图标井，高度不变，作为 FlashList header 不会抖。
  *
- * 卡面是半透明的：它压在首页顶部那层环境光上，实心白会让这块变成贴在页面上的贴纸，
- * 透一点底色才和整页是一个材质（与浮起的播放条同一套语言）。
+ * 卡面不叠半透明：压在环境光上的玻璃白会随底下的渐变深浅变化，正文那块看着就像另贴了一张白纸；
+ * 实色面从头到尾一个颜色，封面、文字、箭头是同一张卡上的三件事，不再各自成块。
  */
 export function ContinueCard() {
     const t = useT();
     const colors = useColors();
-    const dark = colord(colors.background).isDark();
     const navigation = useNavigation();
     const history = useHistory();
     // 历史恢复只校验 platform / id，标题可能缺失或空白：逐条回退「未知歌曲」，与媒体行同一规则
@@ -68,7 +66,7 @@ export function ContinueCard() {
             accessibilityValue={{ text: subtitle }}
             style={[
                 styles.card,
-                dark ? styles.cardDark : styles.cardLight,
+                { backgroundColor: colors.surface, borderColor: colors.border },
                 animatedStyle,
             ]}
         >
@@ -120,14 +118,7 @@ const styles = StyleSheet.create({
         height: CARD_HEIGHT,
         padding: space.md + 2,
         borderRadius: radius['2xl'],
-        ...elevation.sm,
-    },
-    /** 透出环境光的玻璃卡面：白得不够就成贴纸，太透又压不住封面 */
-    cardLight: {
-        backgroundColor: 'rgba(255,255,255,0.56)',
-    },
-    cardDark: {
-        backgroundColor: 'rgba(34,34,37,0.58)',
+        borderWidth: borderWidth.hairline,
     },
     iconWell: {
         width: COVER,

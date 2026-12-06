@@ -1,8 +1,6 @@
 import { useCallback } from 'react';
 
-import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
-import { useT } from '@/i18n';
 import { MusicBar } from '@/widgets/MusicBar';
 import { PluginSourcePager } from '@/widgets/PluginSourcePager';
 
@@ -11,16 +9,19 @@ import { isRecommendSource, RECOMMEND_METHODS } from './lib/methods';
 
 import type { Plugin } from '@/core/plugin';
 
-/** 推荐歌单页：源 TabBar 横滑切源 + 每源「分类带 + 封面网格」 */
+/**
+ * 推荐歌单页：源胶囊 + 每源「分类带 + 封面网格」
+ *
+ * 这一页不设页头：源名与分类已经说明「这是什么」，再压一行 30 号大标题只会把内容往下推。
+ * 顶部安全区交给 Screen 的 top edge，源胶囊紧贴状态栏下方起排（自身还带 12 的顶留白）。
+ */
 export default function RecommendPlaylistsScreen() {
-    const t = useT();
     const renderSource = useCallback(
         (plugin: Plugin) => <RecommendSourceView plugin={plugin} />,
         [],
     );
     return (
-        <Screen edges={[]}>
-            <AppBar title={t('recommendPlaylists.title')} large transparent />
+        <Screen edges={['top']}>
             <PluginSourcePager
                 methods={RECOMMEND_METHODS}
                 filter={isRecommendSource}
