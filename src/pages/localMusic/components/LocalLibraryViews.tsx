@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Tabs } from '@/components/ui/Tabs';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { borderWidth, useColors } from '@/design';
 import { useT } from '@/i18n';
 
@@ -105,20 +105,22 @@ export function LocalLibraryViews() {
     const railItems: readonly LibraryRailItem[] = [
         { key: 'all', label: t('localMusic.tabs.all'), icon: 'list-music' },
         {
-            key: 'folders',
-            label: t('localMusic.tabs.folders'),
-            icon: 'folder-open',
-        },
-        { key: 'albums', label: t('localMusic.tabs.albums'), icon: 'disc-3' },
-        {
             key: 'artists',
             label: t('localMusic.tabs.artists'),
             icon: 'user-round',
+        },
+        { key: 'albums', label: t('localMusic.tabs.albums'), icon: 'disc-3' },
+        {
+            key: 'folders',
+            label: t('localMusic.tabs.folders'),
+            icon: 'folder-open',
         },
     ];
     const items: readonly TabItem<LocalMusicView>[] = railItems.map(
         ({ key, label }) => ({ key, label }),
     );
+    // 竖屏的四档改用胶囊：与首页歌单分段、下载筛选同一套控件语言
+    const chipItems = items.map(({ key, label }) => ({ key, label }));
 
     /**
      * 点集合：分栏下填右栏，单列下压栈到详情页
@@ -219,7 +221,11 @@ export function LocalLibraryViews() {
 
     return (
         <View style={styles.container}>
-            <Tabs items={items} value={view} onChange={selectView} />
+            <ChipRow
+                items={chipItems}
+                activeKey={view}
+                onSelect={key => selectView(key as LocalMusicView)}
+            />
             {renderPages()}
         </View>
     );

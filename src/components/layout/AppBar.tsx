@@ -92,6 +92,11 @@ interface AppBarProps {
     large?: boolean;
     /** 透明顶栏：页面顶部有自己的环境光 / 底光时用，避免 1px 分隔线把光截断 */
     transparent?: boolean;
+    /**
+     * 大标题下的一行小字（首数 · 体积 · 更新时间这类页级摘要）
+     * 只影响页头，不参与行内排布——动作图标仍与大标题同一行
+     */
+    subtitle?: string;
     style?: StyleProp<ViewStyle>;
 }
 
@@ -138,6 +143,7 @@ export function AppBar({
     contentWidth,
     large = false,
     transparent = false,
+    subtitle,
     style,
 }: AppBarProps) {
     const colors = useColors();
@@ -223,6 +229,16 @@ export function AppBar({
                     />
                 ) : null}
             </View>
+            {subtitle ? (
+                <Text
+                    size="sm"
+                    color="textSecondary"
+                    numberOfLines={1}
+                    style={styles.subtitle}
+                >
+                    {subtitle}
+                </Text>
+            ) : null}
         </View>
     );
 }
@@ -262,6 +278,12 @@ const styles = StyleSheet.create({
     },
     rowLarge: {
         height: layout.appBarHeight + space.sm,
+    },
+    /** 摘要行：与大标题同一条内容线起排，行高留给大标题自己的下沉 */
+    subtitle: {
+        paddingHorizontal: layout.screenGutter,
+        paddingBottom: space.sm,
+        marginTop: -space.xs,
     },
     textAction: {
         minWidth: layout.hitTarget,

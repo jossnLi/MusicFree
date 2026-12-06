@@ -25,6 +25,7 @@
         "retry": "重試",
         "back": "返回",
         "managePlugins": "管理插件",
+        "all": "全部",
         "countUnit": {
             "thousand": "{value}千",
             "tenThousand": "{value}萬",
@@ -689,6 +690,26 @@
     },
     "downloadManager": {
         "title": "下載管理",
+        "summary": {
+            "bytes": "{done} / {total}",
+            "tasks": {
+                "other": "{count} 個任務"
+            },
+            "headline": {
+                "other": "{count} 個進行中"
+            },
+            "queued": {
+                "other": "{count} 個排隊"
+            }
+        },
+        "section": {
+            "active": "進行中",
+            "queued": "等待中",
+            "failed": "失敗",
+            "completed": "已完成"
+        },
+        "queuePosition": "佇列第 {position}",
+        "completedMeta": "{size} · 已入庫",
         "filter": {
             "inProgress": "進行中 {count}",
             "queued": "排隊中 {count}",
@@ -740,6 +761,8 @@
     "localMusic": {
         "title": "本機音樂",
         "openFileFailed": "無法開啟這個檔案",
+        "recentlyAdded": "最近新增",
+        "allSongs": "全部歌曲",
         "tabs": {
             "all": "全部",
             "folders": "資料夾",
@@ -1031,12 +1054,17 @@
         }
     },
     "topList": {
+        "heroKicker": "榜首推薦",
+        "summary": {
+            "other": "共 {count} 個榜"
+        },
         "title": "榜單",
         "loadError": "榜單載入失敗",
         "empty": "暫無榜單"
     },
     "recommendPlaylists": {
         "title": "推薦歌單",
+        "picks": "為你精選",
         "empty": "這個分類暫無推薦歌單",
         "allCategories": "全部",
         "currentTag": "目前：{title}",

@@ -6,9 +6,14 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { AppBar } from '@/components/layout/AppBar';
 import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
-import { useLocalMusicList, useScanStatus } from '@/core/localMusic';
+import {
+    useLocalLibrarySummary,
+    useLocalMusicList,
+    useScanStatus,
+} from '@/core/localMusic';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
+import { formatFileSize } from '@/utils/number';
 import { MusicBar } from '@/widgets/MusicBar';
 
 import { LocalMusicLibrary } from './components/LocalMusicLibrary';
@@ -37,6 +42,8 @@ function GrantedLibrary() {
     const scanning = status === 'enumerating' || status === 'scanning';
     const view = useAtomValue(libraryViewAtom);
     const musicList = useLocalMusicList();
+    // 页头那行「128 首 · 12.4 GB」：曲库摘要只读一遍，别在渲染里扫全库
+    const librarySummary = useLocalLibrarySummary();
     /*
      * 分栏形态不走「纸 + 单列限宽」那套：PaperPane 的文档写明「分栏页与网格页不用」，
      * 顶栏的 contentWidth 同理——单列页用它把行内内容对齐到内容列，分栏页没有那一列
@@ -90,6 +97,13 @@ function GrantedLibrary() {
                 title={t('localMusic.title')}
                 large
                 transparent
+                subtitle={
+                    musicList.length > 0
+                        ? `${t('media.songCount', {
+                              count: librarySummary.count,
+                          })} · ${formatFileSize(librarySummary.totalBytes)}`
+                        : undefined
+                }
                 leading={leading}
                 contentWidth={inPane ? undefined : 'list'}
                 actions={

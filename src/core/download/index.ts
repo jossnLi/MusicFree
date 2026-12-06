@@ -528,6 +528,7 @@ export { useDownloadedCount, useDownloadedList } from './downloaded/hooks';
 export { finalNameOf as downloadFileNameOf } from './transfer/identity';
 
 export {
+    useDownloadAggregate,
     useDownloadPendingPhase,
     useDownloadProgress,
     useDownloadSummary,

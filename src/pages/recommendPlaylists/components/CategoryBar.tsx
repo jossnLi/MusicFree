@@ -1,3 +1,10 @@
+/**
+ * 推荐页的分类快捷带
+ *
+ * 与页内其它筛选同一套胶囊语言：选中实心墨黑、未选中白面发丝边，不再铺一条白色底带
+ * ——底带会把「页面」切成上下两块，设计稿这一排是直接落在页面底色上的。
+ * 「全部分类」收成一枚图标胶囊留在行末：它是个入口，不该和分类抢同样的文字宽度。
+ */
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
     GestureDetector,
@@ -7,8 +14,7 @@ import {
 
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
-import { borderWidth, layout, space, useColors } from '@/design';
+import { radius, space, useColors } from '@/design';
 import { useGutterExtra } from '@/hooks/useContentColumn';
 import { useT } from '@/i18n';
 import { firstNonBlank } from '@/utils/text';
@@ -25,10 +31,6 @@ interface CategoryBarProps {
     onOpenAll(): void;
 }
 
-/**
- * 推荐分类快捷带：pinned 横滚 Chip + 选中可见性「当前」chip + 行末固定「全部分类」入口
- * 比源 TabBar 轻（无下划线）；点 chip 切分类、点入口开分组选择 Panel
- */
 export function CategoryBar({
     pinned,
     selectedTag,
@@ -45,7 +47,7 @@ export function CategoryBar({
     // 平板：首个 chip 与页面内容线（32）对齐；手机 undefined、沿用 16
     const gutterExtra = useGutterExtra();
     return (
-        <View style={[styles.root, { backgroundColor: colors.surface }]}>
+        <View style={styles.root}>
             {/* GH ScrollView：横滑（含快速 fling）由 GH 原生拦截，tab-view pager 拿不到 → 不误切源 */}
             <ScrollView
                 horizontal
@@ -81,18 +83,19 @@ export function CategoryBar({
                     onPress={onOpenAll}
                     style={[
                         styles.allEntry,
-                        { borderLeftColor: colors.border },
+                        {
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                        },
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel={t('recommendPlaylists.allCategories')}
                 >
-                    <Text size="md" color="textSecondary" numberOfLines={1}>
-                        {t('recommendPlaylists.allCategories')}
-                    </Text>
                     <Icon
-                        name="chevron-right"
+                        name="ellipsis-vertical"
                         size={18}
-                        color="textSecondary"
+                        color="text"
+                        strokeWidth={2.4}
                     />
                 </Pressable>
             </GestureDetector>
@@ -104,7 +107,8 @@ const styles = StyleSheet.create({
     root: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingTop: space.sm,
+        gap: space.sm,
+        paddingRight: space.lg,
     },
     scroll: {
         flex: 1,
@@ -113,14 +117,16 @@ const styles = StyleSheet.create({
         gap: space.sm,
         paddingHorizontal: space.lg,
         alignItems: 'center',
+        paddingTop: space.md,
+        paddingBottom: space.sm,
     },
+    /** 行末的「全部分类」：与胶囊同高，只一枚图标，不抢分类的宽度 */
     allEntry: {
-        flexDirection: 'row',
+        width: 34,
+        height: 34,
+        borderRadius: radius.full,
+        borderWidth: StyleSheet.hairlineWidth * 2,
         alignItems: 'center',
-        gap: space.xs,
-        paddingHorizontal: space.lg,
-        borderLeftWidth: borderWidth.hairline,
-        alignSelf: 'stretch',
-        minHeight: layout.hitTarget,
+        justifyContent: 'center',
     },
 });

@@ -8,11 +8,9 @@ import {
     type ReactNode,
 } from 'react';
 import {
-    Animated,
     Pressable,
     ScrollView,
     StyleSheet,
-    View,
     useWindowDimensions,
     type LayoutChangeEvent,
     type ScrollViewInstance,
@@ -26,7 +24,7 @@ import {
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Text } from '@/components/ui/Text';
 import { usePluginsWithMethods } from '@/core/plugin';
-import { borderWidth, layout, space, useColors } from '@/design';
+import { radius, space, useColors } from '@/design';
 import { useGutterExtra } from '@/hooks/useContentColumn';
 import { useT } from '@/i18n';
 
@@ -48,12 +46,11 @@ interface TabRect {
  */
 function SourceTabBar({
     navigationState,
-    position,
     jumpTo,
 }: SceneRendererProps & { navigationState: NavigationState<SourceRoute> }) {
     const colors = useColors();
     const { width: windowWidth } = useWindowDimensions();
-    // 平板：首尾 Tab 与页面内容线（32）对齐；手机 undefined、沿用 16
+    // 平板：首尾胶囊与页面内容线（32）对齐；手机 undefined、沿用 16
     const gutterExtra = useGutterExtra();
     const scrollRef = useRef<ScrollViewInstance>(null);
     const viewportWidth = useRef(0);
@@ -87,109 +84,62 @@ function SourceTabBar({
         scrollActiveIntoView();
     }, [scrollActiveIntoView]);
 
-    // 全部 tab 测完才定位下划线；任一未测 → 隐藏
-    // 只动画 transform（原生驱动不支持动画 width）：translateX 定位 tab 中心、scaleX 从基准宽 1 缩到 tab 宽
-    const indicatorStyle = useMemo(() => {
-        const known: TabRect[] = [];
-        for (const route of routes) {
-            const r = rects[route.key];
-            if (!r) {
-                return null;
-            }
-            known.push(r);
-        }
-        // 单源固定；>=2 用 position 跟手插值（clamp 防源缩减瞬间外推越界）
-        const first = known[0];
-        if (known.length === 1 && first) {
-            return {
-                transform: [
-                    { translateX: first.x + first.width / 2 },
-                    { scaleX: first.width },
-                ],
-            };
-        }
-        const inputRange = known.map((_, i) => i);
-        return {
-            transform: [
-                {
-                    translateX: position.interpolate({
-                        inputRange,
-                        outputRange: known.map(r => r.x + r.width / 2),
-                        extrapolate: 'clamp',
-                    }),
-                },
-                {
-                    scaleX: position.interpolate({
-                        inputRange,
-                        outputRange: known.map(r => r.width),
-                        extrapolate: 'clamp',
-                    }),
-                },
-            ],
-        };
-    }, [rects, routes, position]);
-
+    /*
+     * 源切换改用胶囊：与页面里的分类 / 筛选同一套控件语言，
+     * 不再用下划线——下划线是「顶栏 tab」的说法，而这一排是页内的一级筛选。
+     * 「全部分类」那类入口不在这里，源本来就是有限几个，全部铺开即可。
+     */
     return (
-        <View
-            style={{
-                backgroundColor: colors.surface,
-                borderBottomColor: colors.border,
-                borderBottomWidth: borderWidth.hairline,
+        <ScrollView
+            ref={scrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={
+                gutterExtra
+                    ? [styles.barContent, gutterExtra]
+                    : styles.barContent
+            }
+            onLayout={e => {
+                viewportWidth.current = e.nativeEvent.layout.width;
+                scrollActiveIntoView();
             }}
+            accessibilityRole="tablist"
         >
-            <ScrollView
-                ref={scrollRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={
-                    gutterExtra
-                        ? [styles.barContent, gutterExtra]
-                        : styles.barContent
-                }
-                onLayout={e => {
-                    viewportWidth.current = e.nativeEvent.layout.width;
-                    scrollActiveIntoView();
-                }}
-                accessibilityRole="tablist"
-            >
-                {routes.map((route, i) => {
-                    const selected = i === index;
-                    return (
-                        <Pressable
-                            key={route.key}
-                            onPress={() => jumpTo(route.key)}
-                            onLayout={e => measure(route.key, e)}
-                            accessibilityRole="tab"
-                            accessibilityState={{ selected }}
-                            style={styles.tabItem}
-                        >
-                            <Text
-                                size="md"
-                                weight={selected ? 'bold' : 'medium'}
-                                numberOfLines={1}
-                                color={selected ? 'text' : 'textSecondary'}
-                                style={{ maxWidth: windowWidth * 0.6 }}
-                            >
-                                {route.title}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
-                {indicatorStyle ? (
-                    <Animated.View
-                        pointerEvents="none"
+            {routes.map((route, i) => {
+                const selected = i === index;
+                return (
+                    <Pressable
+                        key={route.key}
+                        onPress={() => jumpTo(route.key)}
+                        onLayout={e => measure(route.key, e)}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected }}
                         style={[
-                            styles.indicator,
-                            { backgroundColor: colors.primary },
-                            indicatorStyle,
+                            styles.pill,
+                            selected ? styles.pillSelected : styles.pillIdle,
+                            selected
+                                ? { backgroundColor: colors.text }
+                                : {
+                                      backgroundColor: colors.surface,
+                                      borderColor: colors.border,
+                                  },
                         ]}
-                    />
-                ) : null}
-            </ScrollView>
-        </View>
+                    >
+                        <Text
+                            size="sm"
+                            weight={selected ? 'medium' : 'regular'}
+                            numberOfLines={1}
+                            color={selected ? 'background' : 'text'}
+                            style={{ maxWidth: windowWidth * 0.6 }}
+                        >
+                            {route.title}
+                        </Text>
+                    </Pressable>
+                );
+            })}
+        </ScrollView>
     );
 }
-
 interface PluginSourcePagerProps {
     /** 源资格：具备这些方法（全部）的启用插件才作为源（如榜单 [getTopLists, getTopListDetail]） */
     methods: readonly PluginMethodName[];
@@ -309,22 +259,23 @@ const styles = StyleSheet.create({
     fill: { flex: 1 },
     barContent: {
         alignItems: 'center',
-        height: layout.hitTarget,
-        gap: space.xl,
+        gap: space.sm,
         paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.sm,
     },
-    // 命中容器 minWidth 44、标签居中；高填满 bar 使命中达 hitTarget
-    tabItem: {
-        minWidth: layout.hitTarget,
-        height: '100%',
+    pill: {
+        height: 34,
+        paddingHorizontal: space.lg,
+        borderRadius: radius.full,
+        borderWidth: StyleSheet.hairlineWidth * 2,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    // 绝对定位 bar 底；基准宽 1，实际宽 / 位移由 transform（scaleX + translateX）驱动
-    indicator: {
-        position: 'absolute',
-        bottom: 0,
-        height: 2,
-        width: 1,
+    pillSelected: {
+        borderColor: 'transparent',
+    },
+    pillIdle: {
+        borderWidth: StyleSheet.hairlineWidth * 2,
     },
 });

@@ -35,6 +35,8 @@ interface ProgressBarProps {
      * 必填：轨道本身没有可派生名称的文字，缺了它读屏只会读到一个没有上下文的进度条
      */
     accessibilityLabel: string;
+    /** 轨道厚度（dp），默认 3；卡片里的总进度用 6 这一档 */
+    height?: number;
 }
 
 /**
@@ -46,7 +48,11 @@ interface ProgressBarProps {
  * 纯展示，不认业务语义——「多少算完成」「未知总量怎么措辞」都由调用方决定；
  * 设计稿里跟在轨道旁的 spinner 也由调用方摆放，不塞进通用组件
  */
-export function ProgressBar({ value, accessibilityLabel }: ProgressBarProps) {
+export function ProgressBar({
+    value,
+    accessibilityLabel,
+    height = TRACK_HEIGHT,
+}: ProgressBarProps) {
     const colors = useColors();
     // 只有「给了值且是有限数」才算确定进度
     const determinate = value !== undefined && Number.isFinite(value);
@@ -87,7 +93,10 @@ export function ProgressBar({ value, accessibilityLabel }: ProgressBarProps) {
 
     return (
         <View
-            style={[styles.track, { backgroundColor: colors.surfaceVariant }]}
+            style={[
+                styles.track,
+                { height, backgroundColor: colors.surfaceVariant },
+            ]}
             onLayout={e => setTrackWidth(e.nativeEvent.layout.width)}
             // 只有 accessibilityRole 不够：View 还须显式 accessible 才会成为无障碍元素
             accessible

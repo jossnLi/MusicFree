@@ -123,3 +123,56 @@ export function useScanStatus(): ScanStatus {
 }
 
 export { useAddDownloadsToLibrary };
+/** 曲库摘要：曲目数与总体积（字节）——页头那行「128 首 · 12.4 GB」只读这两项 */
+export interface LocalLibrarySummary {
+    readonly count: number;
+    readonly totalBytes: number;
+}
+
+const EMPTY_SUMMARY: LocalLibrarySummary = Object.freeze({
+    count: 0,
+    totalBytes: 0,
+});
+
+/** 曲库摘要；无快照时给稳定零值，避免每次 render 造新对象 */
+export function useLocalLibrarySummary(): LocalLibrarySummary {
+    const library = useLazyLibrary();
+    return useMemo(() => {
+        if (!library) {
+            return EMPTY_SUMMARY;
+        }
+        let totalBytes = 0;
+        for (const path in library.files) {
+            totalBytes += library.files[path]?.sizeBytes ?? 0;
+        }
+        return {
+            count: Object.keys(library.musicByPath).length,
+            totalBytes,
+        };
+    }, [library]);
+}
+
+/**
+ * 最近入库的若干首（按首次发现时间倒序）
+ *
+ * 「最近添加」是首页式的横向货架，与全局排序无关：用户排成 Z-A 也不该让
+ * 这一排变成「最久没听的」。故直接从文件旁路元数据取 addedAt，不经过 sort 派生。
+ */
+export function useRecentlyAdded(limit: number): readonly MusicItem[] {
+    const library = useLazyLibrary();
+    return useMemo(() => {
+        if (!library) {
+            return EMPTY;
+        }
+        const rows: { item: MusicItem; addedAt: number }[] = [];
+        for (const path in library.musicByPath) {
+            const item = library.musicByPath[path];
+            const meta = library.files[path];
+            if (item && meta) {
+                rows.push({ item, addedAt: meta.addedAt });
+            }
+        }
+        rows.sort((a, b) => b.addedAt - a.addedAt);
+        return rows.slice(0, limit).map(row => row.item);
+    }, [library, limit]);
+}

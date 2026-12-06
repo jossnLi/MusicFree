@@ -1,52 +1,123 @@
 import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
+import { Icon } from '@/components/ui/Icon';
 import { Loading } from '@/components/ui/Loading';
-import { MediaCard } from '@/components/ui/MediaCard';
+import { MediaCover } from '@/components/ui/MediaCover';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { useHasCurrentMusic } from '@/core/player';
-import { space } from '@/design';
+import { layout, radius, space, useColors } from '@/design';
 import { useGutterExtra } from '@/hooks/useContentColumn';
 import { useFullWidthGridColumns } from '@/hooks/useFullWidthGridColumns';
-import { COVER_GRID_IDEAL_WIDTH } from '@/hooks/useGridColumns';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { firstNonBlank } from '@/utils/text';
 
 import { useTopLists } from '../hooks/useTopLists';
-import { flattenGroups, type TopListRow } from '../lib/rows';
 
 import type { Plugin } from '@/core/plugin';
 import type { PlaylistItemBase } from '@/types';
 
-/** 单个榜单封面格：封面 artwork→coverImg→兜底图，标题 / 描述取非空串 */
-function TopListCell({
+/** 榜单格宽下限：手机上按 111dp 排，一屏正好三列（与设计稿一致） */
+const RANK_CELL_IDEAL = 111;
+
+/** 榜首大图高度：够放下两行字与一枚播放键，又不至于把首屏挤满 */
+const HERO_HEIGHT = 190;
+
+type Row =
+    | { key: string; type: 'meta'; count: number }
+    | { key: string; type: 'hero'; item: PlaylistItemBase; kicker: string }
+    | { key: string; type: 'section'; title: string }
+    | {
+          key: string;
+          type: 'grid';
+          cells: { item: PlaylistItemBase; rank: number }[];
+      };
+
+/** 榜首大图：铺满整块的封面（不是方形），缺图时落到底色 + 图标 */
+function HeroArt({ item }: { item: PlaylistItemBase }) {
+    const colors = useColors();
+    const source = firstNonBlank(item.artwork, item.coverImg);
+    if (!source) {
+        return (
+            <View
+                style={[
+                    StyleSheet.absoluteFill,
+                    styles.heroFallback,
+                    { backgroundColor: colors.surfaceVariant },
+                ]}
+            >
+                <Icon name="list-music" size={40} color="textDisabled" />
+            </View>
+        );
+    }
+    return (
+        <Image
+            source={source}
+            contentFit="cover"
+            transition={200}
+            style={StyleSheet.absoluteFill}
+        />
+    );
+}
+/** 名次角标：01…N，压在封面左上角 */
+function RankBadge({ rank }: { rank: number }) {
+    const colors = useColors();
+    return (
+        <View style={[styles.badge, { backgroundColor: colors.text }]}>
+            <Text size="xs" weight="bold" color="background">
+                {String(rank).padStart(2, '0')}
+            </Text>
+        </View>
+    );
+}
+
+/** 榜单格：方封面 + 名次角标 + 一行标题 */
+function RankCell({
     item,
+    rank,
     onPress,
 }: {
     item: PlaylistItemBase;
+    rank: number;
     onPress: (item: PlaylistItemBase) => void;
 }) {
     const t = useT();
+    const title = firstNonBlank(item.title) ?? t('media.unknownTitle');
     return (
-        <MediaCard
-            fill
-            source={firstNonBlank(item.artwork, item.coverImg)}
-            fallbackIcon="list-music"
-            title={firstNonBlank(item.title) ?? t('media.unknownTitle')}
-            subtitle={firstNonBlank(item.description)}
+        <Pressable
             onPress={() => onPress(item)}
-        />
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            style={styles.cellInner}
+        >
+            <View style={styles.coverBox}>
+                <MediaCover
+                    source={firstNonBlank(item.artwork, item.coverImg)}
+                    fallbackIcon="list-music"
+                />
+                <RankBadge rank={rank} />
+            </View>
+            <Text size="sm" numberOfLines={1}>
+                {title}
+            </Text>
+        </Pressable>
     );
 }
 
 /**
- * 单个插件源的榜单内容：分组标题 + 封面网格（单一纵向 FlashList；手机竖屏两列，宽窗口按宽度加列）
- * 首屏加载 Loading、首次失败 / 空态 ContentUnavailable（有缓存的后台刷新失败保留列表）；点榜单进详情
+ * 单个插件源的榜单内容：榜首大图 + 分组名次网格
+ *
+ * 大图取该源第一个分组的第一张榜——它是这一屏里「最该点进去的那一个」，
+ * 用与详情页同一张封面撑满，右下角一枚播放键直达。
+ * 网格三列、名次全源连续编号（01…N），换源重新从 01 开始。
  */
 export function TopListSourceView({ plugin }: { plugin: Plugin }) {
     const t = useT();
@@ -55,16 +126,61 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
     const hasCurrent = useHasCurrentMusic();
     const { data, isLoading, isLoadingError, refetch } = useTopLists(plugin);
     const { columns, onLayout: onGridLayout } = useFullWidthGridColumns(
-        COVER_GRID_IDEAL_WIDTH,
+        RANK_CELL_IDEAL,
+        3,
     );
-    const rows = useMemo(() => flattenGroups(data, columns), [data, columns]);
 
-    // MusicBar 在场时它承接底部安全区；缺席时列表自让出，避免最后一排被系统手势区遮挡
-    // 平板：行与分组标题自带 16 内距，再补 16 落到内容线 32（手机 gutterExtra 为 undefined、不变）
+    const rows = useMemo<Row[]>(() => {
+        const groups = (data ?? [])
+            .map(group => ({
+                title: firstNonBlank(group.title) ?? '',
+                items: (group.data ?? []).filter(Boolean),
+            }))
+            .filter(group => group.items.length > 0);
+        if (groups.length === 0) {
+            return [];
+        }
+        const out: Row[] = [];
+        const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+        out.push({ key: 'meta', type: 'meta', count: total });
+
+        const first = groups[0];
+        const hero = first?.items[0];
+        if (hero) {
+            out.push({
+                key: 'hero',
+                type: 'hero',
+                item: hero,
+                kicker: t('topList.heroKicker'),
+            });
+        }
+
+        // 名次全源连续：设计稿里 01…06 不分段，用户扫一眼就知道整个源的体量
+        let rank = 1;
+        for (const group of groups) {
+            out.push({
+                key: `section-${group.title}`,
+                type: 'section',
+                title: group.title,
+            });
+            for (let i = 0; i < group.items.length; i += columns) {
+                out.push({
+                    key: `grid-${group.title}-${i}`,
+                    type: 'grid',
+                    cells: group.items
+                        .slice(i, i + columns)
+                        .map(item => ({ item, rank: rank++ })),
+                });
+            }
+        }
+        return out;
+    }, [data, columns, t]);
+
+    // MusicBar 在布局里承接底部安全区；缺席时列表自让出，避免最后一排被手势区遮挡
     const gutterExtra = useGutterExtra();
     const contentStyle = useMemo(
         () => ({
-            paddingBottom: space.lg + (hasCurrent ? 0 : insets.bottom),
+            paddingBottom: space.lg + (hasCurrent ? space.sm : insets.bottom),
             ...gutterExtra,
         }),
         [hasCurrent, insets.bottom, gutterExtra],
@@ -72,7 +188,6 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
 
     const openTopList = useCallback(
         (item: PlaylistItemBase) => {
-            // 榜单 DTO 存 stash、只传 ticket（含插件私有字段、不可靠序列化）
             const ticket = stash(item);
             navigation.navigate('TopListDetail', { ticket });
         },
@@ -80,50 +195,106 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
     );
 
     const renderItem = useCallback(
-        ({ item }: { item: TopListRow }) => {
-            if (item.type === 'header') {
-                return (
-                    <Text
-                        size="lg"
-                        weight="bold"
-                        style={[
-                            styles.groupTitle,
-                            item.first
-                                ? styles.groupTitleFirst
-                                : styles.groupTitleRest,
-                        ]}
-                    >
-                        {item.title}
-                    </Text>
-                );
-            }
-            // 补齐空格占位：末行不满时每格仍是 1/columns 宽，与上面的行对齐
-            return (
-                <View style={styles.row}>
-                    {Array.from({ length: columns }, (_, i) => {
-                        const cell = item.items[i];
-                        return (
-                            <View key={i} style={styles.cell}>
-                                {cell ? (
-                                    <TopListCell
-                                        item={cell}
-                                        onPress={openTopList}
-                                    />
+        ({ item }: { item: Row }) => {
+            switch (item.type) {
+                case 'meta':
+                    return (
+                        <Text
+                            size="sm"
+                            color="textSecondary"
+                            style={styles.meta}
+                        >
+                            {t('topList.summary', { count: item.count })}
+                        </Text>
+                    );
+                case 'hero': {
+                    const title =
+                        firstNonBlank(item.item.title) ??
+                        t('media.unknownTitle');
+                    return (
+                        <Pressable
+                            onPress={() => openTopList(item.item)}
+                            accessibilityRole="button"
+                            accessibilityLabel={title}
+                            style={styles.hero}
+                        >
+                            <HeroArt item={item.item} />
+                            <LinearGradient
+                                pointerEvents="none"
+                                colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']}
+                                locations={[0.35, 1]}
+                                style={StyleSheet.absoluteFill}
+                            />
+                            <View style={styles.heroText}>
+                                <Text
+                                    size="xs"
+                                    weight="bold"
+                                    color="primary"
+                                    numberOfLines={1}
+                                >
+                                    {item.kicker}
+                                </Text>
+                                <Text
+                                    size="xl"
+                                    weight="bold"
+                                    color="onPrimary"
+                                    numberOfLines={2}
+                                    style={styles.heroTitle}
+                                >
+                                    {title}
+                                </Text>
+                                {firstNonBlank(item.item.description) ? (
+                                    <Text
+                                        size="sm"
+                                        color="onPrimary"
+                                        numberOfLines={1}
+                                        style={styles.heroDesc}
+                                    >
+                                        {item.item.description}
+                                    </Text>
                                 ) : null}
                             </View>
-                        );
-                    })}
-                </View>
-            );
+                            <View style={styles.heroPlay}>
+                                <Icon
+                                    name="play"
+                                    size={20}
+                                    color="onPrimary"
+                                    strokeWidth={2.4}
+                                />
+                            </View>
+                        </Pressable>
+                    );
+                }
+                case 'section':
+                    return <SectionHeader title={item.title} />;
+                case 'grid':
+                    return (
+                        <View style={styles.gridRow}>
+                            {Array.from({ length: columns }, (_, i) => {
+                                const cell = item.cells[i];
+                                return (
+                                    <View key={i} style={styles.cell}>
+                                        {cell ? (
+                                            <RankCell
+                                                item={cell.item}
+                                                rank={cell.rank}
+                                                onPress={openTopList}
+                                            />
+                                        ) : null}
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    );
+            }
         },
-        [openTopList, columns],
+        [t, columns, openTopList],
     );
 
     let content;
     if (isLoading) {
         content = <Loading variant="fullscreen" />;
     } else if (isLoadingError) {
-        // 仅首次无数据失败才全屏错误；有缓存的后台刷新失败保留已加载列表
         content = (
             <ContentUnavailable
                 icon="triangle-alert"
@@ -157,7 +328,8 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
             />
         );
     }
-    // 网格容器稳定挂载、跨加载 / 空态分支不卸载：列数按它的实测宽算（见 useFullWidthGridColumns）
+
+    // 网格容器稳定挂载、跨加载 / 空态分支不卸载：列数按它的实测宽算
     return (
         <View style={styles.fill} onLayout={onGridLayout}>
             {content}
@@ -167,24 +339,73 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
 
 const styles = StyleSheet.create({
     fill: { flex: 1 },
-    // 分组标题：首组顶距 lg、后续组顶距 2xl（更大留白分隔组）；标题与首行封面间 md
-    groupTitle: {
+    meta: {
+        paddingHorizontal: layout.screenGutter,
+        paddingTop: space.xs,
+        paddingBottom: space.sm,
+    },
+    hero: {
+        height: HERO_HEIGHT,
+        marginHorizontal: space.md,
+        marginBottom: space.xs,
+        borderRadius: radius['2xl'],
+        overflow: 'hidden',
+        justifyContent: 'flex-end',
+    },
+    heroFallback: {
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    heroText: {
         paddingHorizontal: space.lg,
-        paddingBottom: space.md,
+        paddingBottom: space.lg,
+        gap: 2,
+        paddingRight: 72,
     },
-    groupTitleFirst: {
-        paddingTop: space.lg,
+    heroTitle: {
+        letterSpacing: -0.3,
     },
-    groupTitleRest: {
-        paddingTop: space['2xl'],
+    heroDesc: {
+        opacity: 0.82,
     },
-    row: {
+    heroPlay: {
+        position: 'absolute',
+        right: space.lg,
+        bottom: space.lg,
+        width: 44,
+        height: 44,
+        borderRadius: radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(0,0,0,0.34)',
+    },
+    gridRow: {
         flexDirection: 'row',
         gap: space.md,
-        paddingHorizontal: space.lg,
-        paddingBottom: space.md,
+        paddingHorizontal: layout.screenGutter,
+        paddingBottom: space.lg,
     },
     cell: {
         flex: 1,
+    },
+    cellInner: {
+        gap: 6,
+    },
+    coverBox: {
+        aspectRatio: 1,
+        borderRadius: radius.xl,
+        overflow: 'hidden',
+    },
+    badge: {
+        position: 'absolute',
+        top: 6,
+        left: 6,
+        minWidth: 24,
+        height: 18,
+        paddingHorizontal: 6,
+        borderRadius: radius.full,
+        backgroundColor: 'rgba(0,0,0,0.42)',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 });

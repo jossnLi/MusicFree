@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Loading } from '@/components/ui/Loading';
 import { MediaCard } from '@/components/ui/MediaCard';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { useHasCurrentMusic } from '@/core/player';
 import { defaultRecommendTagOf } from '@/core/plugin';
@@ -27,6 +28,7 @@ import { useSelectedRecommendTag } from '../hooks/useSelectedRecommendTag';
 import { toGridRows } from '../lib/gridRows';
 
 import { CategoryBar } from './CategoryBar';
+import { FeaturedPlaylistCard } from './FeaturedPlaylistCard';
 
 import type { Plugin } from '@/core/plugin';
 import type { PlaylistItemBase } from '@/types';
@@ -98,9 +100,11 @@ export function RecommendSourceView({ plugin }: { plugin: Plugin }) {
     const { columns, onLayout: onGridLayout } = useFullWidthGridColumns(
         COVER_GRID_IDEAL_WIDTH,
     );
+    // 头一张做精选大卡，其余进网格；分类切换时同一张图不会同时出现在大卡与网格里
+    const featured = items[0];
     const gridRows = useMemo(
-        () => toGridRows(items, columns),
-        [items, columns],
+        () => toGridRows(featured ? items.slice(1) : items, columns),
+        [items, featured, columns],
     );
 
     // 不打断在途请求：触底 / 重试连点都只排一次
@@ -168,7 +172,7 @@ export function RecommendSourceView({ plugin }: { plugin: Plugin }) {
     const gutterExtra = useGutterExtra();
     const contentStyle = useMemo(
         () => ({
-            paddingTop: space.md,
+            paddingTop: space.sm,
             paddingBottom: space.lg + (hasCurrent ? 0 : insets.bottom),
             ...gutterExtra,
         }),
@@ -251,6 +255,22 @@ export function RecommendSourceView({ plugin }: { plugin: Plugin }) {
                 // 切分类重建：回顶 + 展示新分类首屏，不把旧分类结果留在新分类名下
                 key={listTag.id}
                 data={gridRows}
+                ListHeaderComponent={
+                    featured ? (
+                        <View>
+                            <FeaturedPlaylistCard
+                                item={featured}
+                                kicker={firstNonBlank(selectedTag?.title) ?? ''}
+                                onPress={openPlaylist}
+                            />
+                            <SectionHeader
+                                title={t('recommendPlaylists.picks')}
+                                actionLabel={t('common.all')}
+                                onAction={openAllCategories}
+                            />
+                        </View>
+                    ) : null
+                }
                 // 条目已按 mediaKey 去重，行内各格身份按数组结构编码即全表唯一
                 keyExtractor={row => JSON.stringify(row.map(mediaKey))}
                 renderItem={renderRow}

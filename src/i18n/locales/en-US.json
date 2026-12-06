@@ -25,6 +25,7 @@
         "retry": "Retry",
         "back": "Back",
         "managePlugins": "Manage Plugins",
+        "all": "All",
         "countUnit": {
             "thousand": "{value}K",
             "tenThousand": "{value}0K",
@@ -726,6 +727,29 @@
     },
     "downloadManager": {
         "title": "Downloads",
+        "summary": {
+            "bytes": "{done} / {total}",
+            "tasks": {
+                "one": "{count} task",
+                "other": "{count} tasks"
+            },
+            "headline": {
+                "one": "{count} active",
+                "other": "{count} active"
+            },
+            "queued": {
+                "one": "{count} queued",
+                "other": "{count} queued"
+            }
+        },
+        "section": {
+            "active": "Active",
+            "queued": "Waiting",
+            "failed": "Failed",
+            "completed": "Completed"
+        },
+        "queuePosition": "Queue #{position}",
+        "completedMeta": "{size} · In library",
         "filter": {
             "inProgress": "In progress {count}",
             "queued": "Queued {count}",
@@ -777,6 +801,8 @@
     "localMusic": {
         "title": "Local Music",
         "openFileFailed": "Unable to open this file",
+        "recentlyAdded": "Recently added",
+        "allSongs": "All songs",
         "tabs": {
             "all": "All",
             "folders": "Folders",
@@ -1078,12 +1104,18 @@
         }
     },
     "topList": {
+        "heroKicker": "Top pick",
+        "summary": {
+            "one": "{count} chart",
+            "other": "{count} charts"
+        },
         "title": "Charts",
         "loadError": "Failed to load charts",
         "empty": "No charts available"
     },
     "recommendPlaylists": {
         "title": "Recommended",
+        "picks": "Picked for you",
         "empty": "No playlists in this category",
         "allCategories": "All",
         "currentTag": "Current: {title}",

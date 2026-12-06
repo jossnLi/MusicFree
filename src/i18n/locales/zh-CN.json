@@ -25,6 +25,7 @@
         "retry": "重试",
         "back": "返回",
         "managePlugins": "管理插件",
+        "all": "全部",
         "countUnit": {
             "thousand": "{value}千",
             "tenThousand": "{value}万",
@@ -689,6 +690,26 @@
     },
     "downloadManager": {
         "title": "下载管理",
+        "summary": {
+            "bytes": "{done} / {total}",
+            "tasks": {
+                "other": "{count} 个任务"
+            },
+            "headline": {
+                "other": "{count} 个进行中"
+            },
+            "queued": {
+                "other": "{count} 个排队"
+            }
+        },
+        "section": {
+            "active": "进行中",
+            "queued": "等待中",
+            "failed": "失败",
+            "completed": "已完成"
+        },
+        "queuePosition": "队列第 {position}",
+        "completedMeta": "{size} · 已入库",
         "filter": {
             "inProgress": "进行中 {count}",
             "queued": "排队中 {count}",
@@ -740,6 +761,8 @@
     "localMusic": {
         "title": "本地音乐",
         "openFileFailed": "无法打开这个文件",
+        "recentlyAdded": "最近添加",
+        "allSongs": "全部歌曲",
         "tabs": {
             "all": "全部",
             "folders": "文件夹",
@@ -1031,12 +1054,17 @@
         }
     },
     "topList": {
+        "heroKicker": "榜首推荐",
+        "summary": {
+            "other": "共 {count} 个榜"
+        },
         "title": "榜单",
         "loadError": "榜单加载失败",
         "empty": "暂无榜单"
     },
     "recommendPlaylists": {
         "title": "推荐歌单",
+        "picks": "为你精选",
         "empty": "这个分类暂无推荐歌单",
         "allCategories": "全部",
         "currentTag": "当前：{title}",

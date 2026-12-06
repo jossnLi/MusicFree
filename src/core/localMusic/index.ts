@@ -1227,8 +1227,10 @@ export {
     useCollectionMusic,
     useHasLibrarySnapshot,
     useLocalCollections,
+    useLocalLibrarySummary,
     useLocalMusicList,
     useLocalSort,
+    useRecentlyAdded,
     useScanProgress,
     useScanStatus,
 } from './hooks';

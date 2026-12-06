@@ -126,3 +126,56 @@ export function useDownloadPendingPhase(
     );
     return useAtomValue(rowAtom);
 }
+/** 整批任务的合并进度：总览卡那一枚百分比与进度条只读这一份 */
+export interface DownloadAggregate {
+    /** 已下载字节（只累加总量已知的任务） */
+    readonly downloadedBytes: number;
+    /** 已知总量之和；有任务没给 Content-Length 时它偏小，故同时给出 determinate */
+    readonly totalBytes: number;
+    /** 0…1；总量未知或为 0 时 undefined（进度条走不确定态） */
+    readonly ratio?: number;
+    /** 是否所有在传任务都给了总量——只要有一条未知，百分比就只代表「已知部分」 */
+    readonly determinate: boolean;
+}
+
+const EMPTY_AGGREGATE: DownloadAggregate = Object.freeze({
+    downloadedBytes: 0,
+    totalBytes: 0,
+    ratio: undefined,
+    determinate: false,
+});
+
+/**
+ * 一批任务的合并进度
+ *
+ * 订阅整张进度表：总览卡本来就随任一任务跳动，逐行建 atom 反而要维护 N 个派生。
+ * 调用方把结果用在聚合视图里，单行卡片仍该用 `useDownloadProgress`
+ */
+export function useDownloadAggregate(
+    records: readonly ActiveDownloadRecord[],
+): DownloadAggregate {
+    const table = useAtomValue(downloadProgressAtom);
+    return useMemo(() => {
+        if (records.length === 0) {
+            return EMPTY_AGGREGATE;
+        }
+        let downloadedBytes = 0;
+        let totalBytes = 0;
+        let determinate = true;
+        for (const record of records) {
+            const progress = table.get(record.mediaKey);
+            if (!progress || progress.totalBytes <= 0) {
+                determinate = false;
+                continue;
+            }
+            downloadedBytes += progress.downloadedBytes;
+            totalBytes += progress.totalBytes;
+        }
+        return {
+            downloadedBytes,
+            totalBytes,
+            ratio: totalBytes > 0 ? downloadedBytes / totalBytes : undefined,
+            determinate: determinate && totalBytes > 0,
+        };
+    }, [records, table]);
+}

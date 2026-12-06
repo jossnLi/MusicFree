@@ -1,11 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
 import { useCallback, useMemo } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ContentColumn } from '@/components/layout/ContentColumn';
+import { IconButton } from '@/components/ui/IconButton';
 import { MediaList } from '@/components/ui/MediaList';
 import { paneRowStyleFor } from '@/components/ui/mediaListLayout';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { localMusic, useLocalMusicList, useLocalSort } from '@/core/localMusic';
 import { player } from '@/core/player';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
@@ -15,9 +16,10 @@ import { useCurrentMusicKey } from '@/widgets/hooks/useCurrentMusicKey';
 import { MusicRow } from '@/widgets/MusicRow';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
-import { PlayAllBar } from '@/widgets/PlayAllBar';
 
 import { useLibraryInPane } from '../hooks/useLibraryInPane';
+
+import { RecentlyAddedShelf } from './RecentlyAddedShelf';
 
 import type { LocalSortBy } from '@/core/localMusic';
 import type { MusicItem } from '@/types';
@@ -98,25 +100,47 @@ export function LocalMusicAllView() {
         [playFrom, openItemMenu],
     );
 
-    // header 不经行容器，平板要自己对齐到与行同一内容列
-    // 分栏时行走的是 paneRowStyleFor（840 封顶 + 内容线另加），header 得用同一份，
-    // 否则右区够宽时工具条与歌曲行的外缘每侧差 32dp
-    const header = inPane ? (
-        <View style={paneRowStyle}>
-            <PlayAllBar
-                musicList={musicList}
-                onSort={pickSort}
-                onMultiSelect={openMultiSelect}
+    /*
+     * header：最近添加货架 + 「全部歌曲」小标题
+     *
+     * 分栏时 header 不经行容器，得自己用 paneRowStyleFor 对齐到与行同一内容列
+     * （否则右区够宽时小标题与歌曲行外缘每侧差 32dp）；单列由 MediaList 的行容器兜住。
+     * 播放全部 / 排序 / 多选这三项原在工具条上，改成「全部歌曲」右侧的两个图标动作：
+     * 播放全部由首行点击承担（点哪首就从哪首起播），排序与多选仍常驻、仍是一击可达。
+     */
+    const sectionActions = (
+        <View style={styles.sectionActions}>
+            <IconButton
+                icon="arrow-up-down"
+                size="sm"
+                tone="textSecondary"
+                onPress={pickSort}
+                accessibilityLabel={t('media.sort')}
+            />
+            <IconButton
+                icon="list-checks"
+                size="sm"
+                tone="textSecondary"
+                onPress={openMultiSelect}
+                accessibilityLabel={t('common.selectAll')}
             />
         </View>
-    ) : (
-        <ContentColumn kind="list">
-            <PlayAllBar
-                musicList={musicList}
-                onSort={pickSort}
-                onMultiSelect={openMultiSelect}
+    );
+    const header = (
+        <View style={inPane ? paneRowStyle : undefined}>
+            <SectionHeader
+                title={t('localMusic.recentlyAdded')}
+                actionLabel={t('common.all')}
+                onAction={() =>
+                    localMusic.setSort({ by: 'addedAt', desc: true })
+                }
             />
-        </ContentColumn>
+            <RecentlyAddedShelf musicList={musicList} />
+            <SectionHeader
+                title={t('localMusic.allSongs')}
+                trailing={sectionActions}
+            />
+        </View>
     );
 
     return (
@@ -138,3 +162,10 @@ export function LocalMusicAllView() {
         />
     );
 }
+
+const styles = StyleSheet.create({
+    sectionActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+});
