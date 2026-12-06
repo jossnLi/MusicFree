@@ -140,6 +140,9 @@ const styles = StyleSheet.create({
         height: SHEEN_HEIGHT,
     },
     content: {
+        // 壳一旦给了固定高度（胶囊 44 等），内容层必须自己长满再居中：
+        // 少了 flexGrow 这一层就贴在壳顶，文字会浮在控件上半部
+        flexGrow: 1,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
