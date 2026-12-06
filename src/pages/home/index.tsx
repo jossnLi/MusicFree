@@ -25,9 +25,9 @@ import { MusicBar } from '@/widgets/MusicBar';
 import { showTextPromptPanel } from '@/widgets/overlays/TextPromptPanel';
 
 import { AmbientGlow } from './components/AmbientGlow';
-import { ContinueCard } from './components/ContinueCard';
 import { PlaylistCard } from './components/PlaylistCard';
 import { PlaylistTabs, type PlaylistTab } from './components/PlaylistTabs';
+import { ResumeRow } from './components/ResumeRow';
 
 import type { LocalPlaylist, StarredPlaylist } from '@/core/playlist';
 
@@ -201,6 +201,11 @@ export default function HomeScreen() {
                 }}
                 actions={[
                     {
+                        icon: 'history',
+                        label: t('home.a11y.openHistory'),
+                        onPress: () => navigation.navigate('History'),
+                    },
+                    {
                         icon: 'search',
                         label: t('home.searchPrompt'),
                         onPress: () => navigation.navigate('SearchPage'),
@@ -232,7 +237,7 @@ export default function HomeScreen() {
                     ListHeaderComponent={
                         <View style={styles.header}>
                             <View style={styles.gutter}>
-                                <ContinueCard />
+                                <ResumeRow />
                             </View>
                             <PlaylistTabs
                                 tab={tab}

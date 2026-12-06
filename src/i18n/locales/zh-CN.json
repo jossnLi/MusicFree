@@ -657,6 +657,7 @@
     "home": {
         "library": "音乐库",
         "searchPrompt": "搜索音乐",
+        "continueListening": "继续收听",
         "playlists": {
             "local": "我的",
             "starred": "收藏",
@@ -682,6 +683,7 @@
             "openDrawer": "打开菜单",
             "createPlaylist": "新建歌单",
             "openHistory": "打开播放历史",
+            "resumeTrack": "继续收听 {title}",
             "openLocalMusic": "打开本地音乐",
             "openDownloadManager": "打开下载管理",
             "openTopList": "打开榜单",

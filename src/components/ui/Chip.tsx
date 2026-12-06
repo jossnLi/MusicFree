@@ -22,6 +22,8 @@ const HIT_SLOP = (layout.hitTarget - layout.chipHeight) / 2;
 interface ChipProps {
     /** 标签文本 */
     label: string;
+    /** 跟在标签后的次要数字（如条目数）：比标签小一档，选中时与标签同色 */
+    trailing?: string;
     /** 按压回调；省略则为纯状态指示 pill（无按压 / hover 反馈） */
     onPress?: () => void;
     /**
@@ -50,6 +52,7 @@ interface ChipProps {
  */
 export function Chip({
     label,
+    trailing,
     onPress,
     onLongPress,
     selected,
@@ -119,8 +122,15 @@ export function Chip({
                 hitSlop={onRemove ? undefined : HIT_SLOP}
                 accessibilityRole={accessibilityRole}
                 accessibilityState={{ selected }}
-                accessibilityLabel={accessibilityLabel ?? label}
-                style={[styles.label, onRemove ? styles.removableLabel : null]}
+                accessibilityLabel={
+                    accessibilityLabel ??
+                    (trailing ? `${label} ${trailing}` : label)
+                }
+                style={[
+                    styles.label,
+                    onRemove ? styles.removableLabel : null,
+                    trailing ? styles.withTrailing : null,
+                ]}
             >
                 <Text
                     size="md"
@@ -130,6 +140,16 @@ export function Chip({
                 >
                     {label}
                 </Text>
+                {trailing ? (
+                    <Text
+                        size="xs"
+                        color={selected ? 'background' : 'textSecondary'}
+                        style={styles.trailing}
+                        numberOfLines={1}
+                    >
+                        {trailing}
+                    </Text>
+                ) : null}
             </Pressable>
             {onRemove ? (
                 <IconButton
@@ -171,5 +191,14 @@ const styles = StyleSheet.create({
     },
     removableLabel: {
         paddingRight: 0,
+    },
+    /** 带尾随数字：标签与数字同一行，间距用最小档 */
+    withTrailing: {
+        flexDirection: 'row',
+        gap: space.xs,
+    },
+    /** 数字比标签小一档：靠 1dp 下沉跟标签基线看齐 */
+    trailing: {
+        marginTop: 1,
     },
 });

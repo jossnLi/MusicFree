@@ -695,6 +695,7 @@
     "home": {
         "library": "Library",
         "searchPrompt": "Search music",
+        "continueListening": "Continue listening",
         "playlists": {
             "local": "Mine",
             "starred": "Starred",
@@ -720,6 +721,7 @@
             "openDrawer": "Open menu",
             "createPlaylist": "New playlist",
             "openHistory": "Open play history",
+            "resumeTrack": "Continue listening to {title}",
             "openLocalMusic": "Open local music",
             "openDownloadManager": "Open downloads",
             "openTopList": "Open charts",

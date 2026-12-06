@@ -657,6 +657,7 @@
     "home": {
         "library": "音樂庫",
         "searchPrompt": "搜尋音樂",
+        "continueListening": "繼續收聽",
         "playlists": {
             "local": "我的",
             "starred": "收藏",
@@ -682,6 +683,7 @@
             "openDrawer": "開啟選單",
             "createPlaylist": "建立歌單",
             "openHistory": "開啟播放紀錄",
+            "resumeTrack": "繼續收聽 {title}",
             "openLocalMusic": "開啟本機音樂",
             "openDownloadManager": "開啟下載管理",
             "openTopList": "開啟榜單",
