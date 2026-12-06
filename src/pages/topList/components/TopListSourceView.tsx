@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
@@ -31,6 +31,7 @@ const RANK_CELL_IDEAL = 111;
 const HERO_HEIGHT = 190;
 
 type Row =
+    | { key: string; type: 'meta'; count: number }
     | { key: string; type: 'hero'; item: PlaylistItemBase; kicker: string }
     | { key: string; type: 'section'; title: string }
     | {
@@ -117,16 +118,7 @@ function RankCell({
  * 用与详情页同一张封面撑满，右下角一枚播放键直达。
  * 网格三列、名次全源连续编号（01…N），换源重新从 01 开始。
  */
-export function TopListSourceView({
-    plugin,
-    active = true,
-    onCountChange,
-}: {
-    plugin: Plugin;
-    /** 本源是否为当前可见页：只有可见源才回填页头摘要 */
-    active?: boolean;
-    onCountChange?: (count: number | null) => void;
-}) {
+export function TopListSourceView({ plugin }: { plugin: Plugin }) {
     const t = useT();
     const colors = useColors();
     const navigation = useNavigation();
@@ -136,7 +128,7 @@ export function TopListSourceView({
         3,
     );
 
-    // 榜单总数：页头那行「共 N 个榜」与列表同源，避免两处各算一遍
+    // 榜单总数：列表第一行的「共 N 个榜」，与列表同源，避免两处各算一遍
     const total = useMemo(
         () =>
             (data ?? []).reduce(
@@ -145,11 +137,6 @@ export function TopListSourceView({
             ),
         [data],
     );
-    useEffect(() => {
-        if (active) {
-            onCountChange?.(total > 0 ? total : null);
-        }
-    }, [active, total, onCountChange]);
 
     const rows = useMemo<Row[]>(() => {
         const groups = (data ?? [])
@@ -162,6 +149,10 @@ export function TopListSourceView({
             return [];
         }
         const out: Row[] = [];
+        // 体量交代一行就够：页头不再压摘要，这里紧跟源名之后
+        if (total > 0) {
+            out.push({ key: 'meta', type: 'meta', count: total });
+        }
         const first = groups[0];
         const hero = first?.items[0];
         if (hero) {
@@ -192,7 +183,7 @@ export function TopListSourceView({
             }
         }
         return out;
-    }, [data, columns, t]);
+    }, [data, columns, t, total]);
 
     // 页底压着迷你播放条与 tab 栏——两者都不占布局，列表自己让出这一档
     const bottomInset = useTabPageBottomInset();
@@ -216,6 +207,21 @@ export function TopListSourceView({
     const renderItem = useCallback(
         ({ item }: { item: Row }) => {
             switch (item.type) {
+                case 'meta': {
+                    return (
+                        <View
+                            style={
+                                gutterExtra
+                                    ? [styles.meta, gutterExtra]
+                                    : styles.meta
+                            }
+                        >
+                            <Text size="sm" color="textSecondary">
+                                {t('topList.summary', { count: item.count })}
+                            </Text>
+                        </View>
+                    );
+                }
                 case 'hero': {
                     const title =
                         firstNonBlank(item.item.title) ??
@@ -303,7 +309,7 @@ export function TopListSourceView({
                     );
             }
         },
-        [t, columns, openTopList, colors.primary],
+        [t, columns, openTopList, colors.primary, gutterExtra],
     );
 
     let content;

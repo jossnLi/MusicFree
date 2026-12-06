@@ -25,18 +25,16 @@ import type {
 } from '../types';
 
 /** 全出血封面高（伸到状态栏下）；导出供编排层设 AppBar 转实底的阈值 */
-export const COVER_HEIGHT = 300;
-/** 封面底部渐隐高：由封面淡入页面基底，让正文与封面平滑衔接（基底是模糊壁纸时需要更长过渡） */
-const COVER_FADE_HEIGHT = 96;
-/** 接缝下方把加浓的幕布收回页面浓度的高度；只在有壁纸时用到 */
-const SEAM_TAIL_HEIGHT = 96;
+export const COVER_HEIGHT = 260;
+/** 封面底部渐隐高：由封面淡入页面基底，让头图与正文平滑衔接（基底是模糊壁纸时需要更长过渡） */
+const COVER_FADE_HEIGHT = 72;
 /** 无封面兜底图标圆底的幕布浓度：固定值，不随用户调的控件不透明度变 */
 const FALLBACK_SHELL_ALPHA = 0.45;
-/** 头图里的封面缩略图边长与圆角（设计稿 74/75/76：88 见方、20 圆角） */
-const HERO_COVER = 88;
+/** 信息行里的封面缩略图边长与圆角 */
+const HERO_COVER = 72;
 /** 头图上承白字的暗幕：上端留一点原图，主体压到足以让白字 4.5:1 */
 const SCRIM_TOP_ALPHA = 0.18;
-const SCRIM_BOTTOM_ALPHA = 0.66;
+const SCRIM_BOTTOM_ALPHA = 0.6;
 
 interface CollectionHeaderProps {
     header: CollectionHeaderData;
@@ -46,27 +44,29 @@ interface CollectionHeaderProps {
     onPressDescription(): void;
 }
 
-/** 标题行右端的收藏切换：coverText 图标 + 半透明深底，压在头图上仍可辨（横屏侧栏复用） */
+/** 标题行右端的收藏切换：落在页面底色上，直接吃主题色的图标钮 */
 export function StarButton({ star }: { star: CollectionStarCapability }) {
     const t = useT();
     return (
-        <View style={styles.heroStar}>
-            <IconButton
-                icon={star.isStarred ? 'heart-filled' : 'heart'}
-                tone={star.isStarred ? 'coverAccent' : 'coverText'}
-                busy={star.isPending}
-                disabled={star.isPending}
-                checked={star.isStarred}
-                onPress={star.onToggle}
-                accessibilityLabel={t('musicCollectionDetail.a11y.star')}
-            />
-        </View>
+        <IconButton
+            icon={star.isStarred ? 'heart-filled' : 'heart'}
+            tone={star.isStarred ? 'primary' : 'text'}
+            busy={star.isPending}
+            disabled={star.isPending}
+            checked={star.isStarred}
+            onPress={star.onToggle}
+            accessibilityLabel={t('musicCollectionDetail.a11y.star')}
+        />
     );
 }
 
 /**
- * 集合详情头部：全出血封面 + 暗幕 + 封面缩略图与标题（设计稿 74/75/76/82 版式）
- * 封面故意不吃 top inset（伸到状态栏下）；ImmersiveAppBar 浮其上
+ * 集合详情头部：全出血封面带 + 下方一条信息行
+ *
+ * 封面只负责「这是哪张图」，标题、元信息、简介全部落到页面底色上——
+ * 白字压在封面下沿的渐隐里，遇到浅色封面就整行糊掉（封面越亮越看不见），
+ * 这也是把信息行搬下来的原因：对比度不再取决于封面长什么样。
+ * ImmersiveAppBar 仍浮在封面上，暗幕只为顶栏图标服务。
  */
 export function CollectionHeader({
     header,
@@ -85,7 +85,7 @@ export function CollectionHeader({
     const [failedArtwork, setFailedArtwork] = useState<string>();
     // 描述超两行才给「展开」列（点开面板）；短文本纯展示、无 chevron
     const [descOverflow, setDescOverflow] = useState(false);
-    // 平板：正文块内容线 16 → 32，与下方媒体行同一条线（手机 undefined、styles.body 原样）
+    // 平板：正文块内容线 16 → 32，与下方媒体行同一条线（手机 undefined、styles.info 原样）
     const gutter = useContentGutter();
 
     // 仅当前 URL 失败才回退（源换新即重试）
@@ -95,7 +95,7 @@ export function CollectionHeader({
     // 有壁纸且无封面时 band 本身就是壁纸，无物可渐隐；再叠幕布只会在下沿切出一条更暗的边
     const showFade = hasCover || !hasThemedBackground;
 
-    // 头图下一行小字（设计稿「128 首 · 我创建的歌单」）：创建者与详情合并成一条，缺项自动省略
+    // 信息行下的小字（设计稿「128 首 · 我创建的歌单」）：创建者与详情合并成一条，缺项自动省略
     const metaLine = [
         firstNonBlank(creator?.name),
         ...details.filter(d => firstNonBlank(d) !== undefined),
@@ -144,7 +144,7 @@ export function CollectionHeader({
                         />
                     </View>
                 )}
-                {/* 承白字的暗幕：设计稿的头图是封面压暗后的色雾，标题与元信息压在上面 */}
+                {/* 顶栏可读性：压一层自上而下加浓的暗幕，只为白图标 / 白标题服务 */}
                 <LinearGradient
                     pointerEvents="none"
                     colors={[
@@ -165,120 +165,105 @@ export function CollectionHeader({
                         pointerEvents="none"
                     />
                 ) : null}
-                {/* 头图内容：封面缩略图 + 标题 + 元信息，压在下沿 */}
-                <View style={[styles.heroBody, gutter ?? null]}>
-                    <View style={styles.heroRow}>
-                        {hasCover ? (
-                            <Image
-                                key={`thumb-${artworkUri}`}
-                                source={artworkUri}
-                                style={styles.heroCover}
-                                onError={() => setFailedArtwork(artworkUri)}
-                            />
-                        ) : (
-                            <View
-                                style={[
-                                    styles.heroCover,
-                                    styles.heroCoverFallback,
-                                    {
-                                        backgroundColor: colord(
-                                            colors.coverText,
-                                        )
-                                            .alpha(0.12)
-                                            .toRgbString(),
-                                    },
-                                ]}
-                            >
-                                <Icon
-                                    name={fallbackIcon}
-                                    size="3xl"
-                                    color="coverTextSecondary"
-                                />
-                            </View>
-                        )}
-                        <View style={styles.heroText}>
-                            <Text
-                                size="3xl"
-                                weight="bold"
-                                color="coverText"
-                                numberOfLines={2}
-                                style={styles.title}
-                            >
-                                {title}
-                            </Text>
-                            {metaLine ? (
-                                <Text
-                                    size="md"
-                                    color="coverTextSecondary"
-                                    numberOfLines={1}
-                                >
-                                    {metaLine}
-                                </Text>
-                            ) : null}
-                        </View>
-                        {star ? <StarButton star={star} /> : null}
-                    </View>
-                </View>
             </View>
-            {/* 接缝下方把加浓的幕布收回页面浓度：图像切换发生在幕布最浓处，两侧一致。
-                与渐隐带同门控——不画渐隐时接缝上下本就都是壁纸、没有接缝，
-                单独画收尾反而会在 band 下沿凭空切出一级台阶 */}
-            {showFade && fade.tailColors ? (
-                <LinearGradient
-                    colors={fade.tailColors}
-                    style={styles.seamTail}
-                    pointerEvents="none"
-                />
-            ) : null}
-            {description ? (
-                <View style={gutter ? [styles.body, gutter] : styles.body}>
-                    <View
-                        style={styles.descMeasure}
-                        pointerEvents="none"
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                    >
+            {/* 信息行：缩略图 + 标题 + 元信息，全部落在页面底色上，对比度与封面无关 */}
+            <View style={gutter ? [styles.info, gutter] : styles.info}>
+                <View style={styles.heroRow}>
+                    {hasCover ? (
+                        <Image
+                            key={`thumb-${artworkUri}`}
+                            source={artworkUri}
+                            style={styles.heroCover}
+                            onError={() => setFailedArtwork(artworkUri)}
+                        />
+                    ) : (
+                        <View
+                            style={[
+                                styles.heroCover,
+                                styles.heroCoverFallback,
+                                { backgroundColor: colors.surfaceVariant },
+                            ]}
+                        >
+                            <Icon
+                                name={fallbackIcon}
+                                size="2xl"
+                                color="textSecondary"
+                            />
+                        </View>
+                    )}
+                    <View style={styles.heroText}>
                         <Text
-                            size="sm"
-                            onTextLayout={e =>
-                                setDescOverflow(e.nativeEvent.lines.length > 2)
-                            }
+                            size="2xl"
+                            weight="bold"
+                            numberOfLines={2}
+                            style={styles.title}
                         >
-                            {description}
+                            {title}
                         </Text>
+                        {metaLine ? (
+                            <Text
+                                size="sm"
+                                color="textSecondary"
+                                numberOfLines={1}
+                            >
+                                {metaLine}
+                            </Text>
+                        ) : null}
                     </View>
-                    {descOverflow ? (
-                        <Pressable
-                            style={styles.descRow}
-                            onPress={onPressDescription}
-                            accessibilityRole="button"
+                    {star ? <StarButton star={star} /> : null}
+                </View>
+                {description ? (
+                    <View>
+                        <View
+                            style={styles.descMeasure}
+                            pointerEvents="none"
+                            accessibilityElementsHidden
+                            importantForAccessibility="no-hide-descendants"
                         >
+                            <Text
+                                size="sm"
+                                onTextLayout={e =>
+                                    setDescOverflow(
+                                        e.nativeEvent.lines.length > 2,
+                                    )
+                                }
+                            >
+                                {description}
+                            </Text>
+                        </View>
+                        {descOverflow ? (
+                            <Pressable
+                                style={styles.descRow}
+                                onPress={onPressDescription}
+                                accessibilityRole="button"
+                            >
+                                <Text
+                                    size="sm"
+                                    color="textSecondary"
+                                    numberOfLines={2}
+                                    style={styles.desc}
+                                >
+                                    {description}
+                                </Text>
+                                <Icon
+                                    name="chevron-right"
+                                    size={18}
+                                    color="textSecondary"
+                                />
+                            </Pressable>
+                        ) : (
                             <Text
                                 size="sm"
                                 color="textSecondary"
                                 numberOfLines={2}
-                                style={styles.desc}
+                                style={styles.descPlain}
                             >
                                 {description}
                             </Text>
-                            <Icon
-                                name="chevron-right"
-                                size={18}
-                                color="textSecondary"
-                            />
-                        </Pressable>
-                    ) : (
-                        <Text
-                            size="sm"
-                            color="textSecondary"
-                            numberOfLines={2}
-                            style={styles.descPlain}
-                        >
-                            {description}
-                        </Text>
-                    )}
-                </View>
-            ) : null}
+                        )}
+                    </View>
+                ) : null}
+            </View>
         </View>
     );
 }
@@ -297,35 +282,25 @@ const styles = StyleSheet.create({
         bottom: 0,
         height: COVER_FADE_HEIGHT,
     },
-    seamTail: {
-        position: 'absolute',
-        top: COVER_HEIGHT,
-        left: 0,
-        right: 0,
-        height: SEAM_TAIL_HEIGHT,
-    },
     /** 无封面兜底图标的圆底：只在壁纸上需要 */
     fallbackShell: {
         padding: space.lg,
         borderRadius: radius.full,
     },
-    /** 头图内容块：压在下沿，与列表同一内容线 */
-    heroBody: {
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: space.xl,
+    /** 信息行：紧接封面下方，与列表同一内容线 */
+    info: {
         paddingHorizontal: layout.screenGutter,
+        paddingTop: space.md,
     },
     heroRow: {
         flexDirection: 'row',
-        alignItems: 'flex-end',
-        gap: space.lg,
+        alignItems: 'center',
+        gap: space.md,
     },
     heroCover: {
         width: HERO_COVER,
         height: HERO_COVER,
-        borderRadius: radius['2xl'],
+        borderRadius: radius.lg,
     },
     heroCoverFallback: {
         alignItems: 'center',
@@ -338,16 +313,7 @@ const styles = StyleSheet.create({
     },
     title: {
         flexShrink: 1,
-        letterSpacing: -0.4,
-    },
-    /** 收藏钮压在头图上：深色半透明圆底托住图标 */
-    heroStar: {
-        borderRadius: radius.full,
-        backgroundColor: 'rgba(0,0,0,0.28)',
-    },
-    body: {
-        paddingHorizontal: space.lg,
-        paddingTop: space.sm,
+        letterSpacing: -0.3,
     },
     descRow: {
         flexDirection: 'row',
