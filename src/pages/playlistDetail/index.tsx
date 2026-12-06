@@ -18,7 +18,7 @@ export default function PlaylistDetailScreen() {
             >
         >();
     const source = useLocalPlaylistSource(route.params.id);
-    // edges 只留 bottom：top 由 ImmersiveAppBar 独占（封面沉浸到状态栏下）；栈页不挂播放条，底部安全区由 Screen 承接
+    // edges 只留 bottom：top 由 ImmersiveAppBar 独占（封面沉浸到状态栏下）；底部安全区由常驻播放条承接，无当前曲时回落到 Screen
     return (
         <Screen edges={['bottom']} statusBar={false}>
             <MusicCollectionDetail source={source} />

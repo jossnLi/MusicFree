@@ -17,7 +17,7 @@ export type LocalCollectionDetailParams = {
 
 /**
  * 本地集合详情：按 view + key 取该文件夹/专辑/歌手的曲目，复用通用 MusicCollectionDetail
- * edges 只留 bottom + statusBar 透明：封面头由 ImmersiveAppBar 独占顶部，底部安全区由 Screen 承接
+ * edges 只留 bottom + statusBar 透明：封面头由 ImmersiveAppBar 独占顶部，底部安全区由常驻播放条承接，无当前曲时回落到 Screen
  */
 export default function LocalCollectionDetailScreen() {
     const route =

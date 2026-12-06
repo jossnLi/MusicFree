@@ -11,6 +11,7 @@ import {
 } from '@/design';
 import { colord } from '@/utils/color';
 
+import { useMiniPlayerDock } from './miniPlayerDock';
 import { SubstrateLayer } from './SubstrateLayer';
 import { SubstrateScope } from './SubstrateScope';
 
@@ -56,6 +57,12 @@ export function Screen({
 }: ScreenProps) {
     const colors = useColors();
     const hasThemedBackground = useHasBackgroundLayer();
+    // 导航器底部挂着常驻播放条时，底边安全区由那条自己垫，页面不再重复缩一遍
+    const dockHandlesBottom = useMiniPlayerDock();
+    const resolvedEdges =
+        dockHandlesBottom && edges.includes('bottom')
+            ? edges.filter(edge => edge !== 'bottom')
+            : edges;
     // 状态栏后方铺的是顶栏的 surface（必要时再压在壁纸上），既不是裸壁纸也不是底色 token。
     // 用默认底色的页面全都带 AppBar——唯一没有 AppBar 的沉浸播放页用的是 coverVeil，走下面那支
     const chromeIsDark = useAtomValue(chromeIsDarkAtom);
@@ -80,7 +87,7 @@ export function Screen({
             {/* 只有真正透出壁纸的页面才让文字吃自适配阴影：模态浮层与沉浸播放页背后没有壁纸 */}
             <SubstrateScope onSubstrate={onSubstrate}>
                 <SafeAreaView
-                    edges={[...edges, ...HORIZONTAL_EDGES]}
+                    edges={[...resolvedEdges, ...HORIZONTAL_EDGES]}
                     style={styles.content}
                 >
                     {children}

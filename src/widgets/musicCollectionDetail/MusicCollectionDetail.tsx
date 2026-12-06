@@ -112,10 +112,10 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
     const gutter = useContentGutter();
     // 横屏用普通 AppBar，StatusBar 得自己渲染（页面 Screen 关了 statusBar，原本由 ImmersiveAppBar 承担）
     const chromeIsDark = useAtomValue(chromeIsDarkAtom);
-    // 列表底部让出安全区：无播放条时最后一行不被系统手势区遮挡；有播放条时其在流内自承接
+    // 列表底部让出安全区：无播放条时最后一行不被系统手势区遮挡；有播放条时安全区由那条自己垫
     const listContentStyle = useMemo(
-        () => ({ paddingBottom: insets.bottom }),
-        [insets.bottom],
+        () => ({ paddingBottom: hasMusicBar ? 0 : insets.bottom }),
+        [hasMusicBar, insets.bottom],
     );
     const scrollY = useSharedValue(0);
     const onScroll = useAnimatedScrollHandler(event => {
