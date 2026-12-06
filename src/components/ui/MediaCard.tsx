@@ -55,10 +55,10 @@ export function MediaCard({
                 source={source}
                 fallbackIcon={fallbackIcon}
                 size={fill ? undefined : COVER}
-                radius={radius.lg}
+                radius={fill ? radius.xl : radius.lg}
             />
             <Text
-                size={fill ? 'md' : 'sm'}
+                size="sm"
                 weight="medium"
                 numberOfLines={2}
                 style={fill ? styles.titleFill : undefined}

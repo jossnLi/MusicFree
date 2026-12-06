@@ -16,6 +16,7 @@ import {
 } from '@/core/download';
 import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
+import { colord } from '@/utils/color';
 import { formatFileSize } from '@/utils/number';
 
 export function DownloadSummaryCard({
@@ -29,6 +30,14 @@ export function DownloadSummaryCard({
     const t = useT();
     const colors = useColors();
     const aggregate = useDownloadAggregate(records);
+    // 卡面是半透明的：它压在页面顶部的环境光上，实心面会变成一张贴纸
+    const dark = colord(colors.background).isDark();
+    const cardSurface = {
+        backgroundColor: dark
+            ? 'rgba(255,255,255,0.06)'
+            : 'rgba(255,255,255,0.66)',
+        borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.85)',
+    };
     const percent =
         aggregate.determinate && aggregate.ratio !== undefined
             ? `${Math.round(aggregate.ratio * 100)}%`
@@ -52,15 +61,7 @@ export function DownloadSummaryCard({
             : undefined;
 
     return (
-        <View
-            style={[
-                styles.card,
-                {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                },
-            ]}
-        >
+        <View style={[styles.card, cardSurface]}>
             <View style={styles.top}>
                 <View style={styles.numbers}>
                     <Text size="xl" weight="bold" numberOfLines={1}>

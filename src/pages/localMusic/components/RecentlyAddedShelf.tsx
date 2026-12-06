@@ -11,7 +11,7 @@ import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
 import { useRecentlyAdded } from '@/core/localMusic';
 import { player } from '@/core/player';
-import { layout, space } from '@/design';
+import { layout, radius, space } from '@/design';
 import { useT } from '@/i18n';
 import { firstNonBlank } from '@/utils/text';
 
@@ -65,6 +65,7 @@ export function RecentlyAddedShelf({
                             }
                             fallbackIcon="disc-3"
                             size={ITEM_WIDTH}
+                            radius={radius.xl}
                         />
                         <Text size="sm" numberOfLines={1}>
                             {title}

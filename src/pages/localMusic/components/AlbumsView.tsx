@@ -8,7 +8,7 @@ import { usePressAnimation } from '@/components/hooks/usePressAnimation';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Text } from '@/components/ui/Text';
 import { useLocalCollections } from '@/core/localMusic';
-import { space } from '@/design';
+import { radius, space } from '@/design';
 import {
     gridColumnsForAvailable,
     useGridColumns,
@@ -50,7 +50,11 @@ function AlbumCell({
             })} ${t('media.songCount', { count: item.count })}`}
             style={[styles.cell, animatedStyle]}
         >
-            <CollectionCover coverRef={item.coverRef} fallbackIcon="disc-3" />
+            <CollectionCover
+                coverRef={item.coverRef}
+                fallbackIcon="disc-3"
+                radius={radius.xl}
+            />
             <Text
                 size="md"
                 weight="medium"

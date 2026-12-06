@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/layout/AppBar';
@@ -18,10 +18,10 @@ import { useHasCurrentMusic } from '@/core/player';
 import { layout, space } from '@/design';
 import { useT } from '@/i18n';
 import { MusicBar } from '@/widgets/MusicBar';
-import { MusicRow } from '@/widgets/MusicRow';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 
 import { showDownloadOverflowMenu } from './actions';
+import { CompletedDownloadRow } from './components/CompletedDownloadRow';
 import { DownloadSummaryCard } from './components/DownloadSummaryCard';
 import { DownloadTaskCard } from './components/DownloadTaskCard';
 
@@ -167,12 +167,11 @@ export default function DownloadManagerScreen() {
                     );
                 case 'done':
                     return (
-                        <View style={styles.doneRow}>
-                            <MusicRow
-                                item={item.entry.item as MusicItem}
-                                onMore={openMore}
-                            />
-                        </View>
+                        <CompletedDownloadRow
+                            item={item.entry.item as MusicItem}
+                            sizeBytes={item.entry.file.sizeBytes}
+                            onMore={openMore}
+                        />
                     );
             }
         },

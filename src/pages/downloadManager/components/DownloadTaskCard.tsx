@@ -17,6 +17,7 @@ import {
 } from '@/core/download';
 import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
+import { colord } from '@/utils/color';
 import { formatFileSize } from '@/utils/number';
 import { firstNonBlank } from '@/utils/text';
 
@@ -82,11 +83,17 @@ export function DownloadTaskCard({
 
     const queued = variant === 'queued';
     // 卡片底色与描边逐主题取值：写成变量传进样式数组，别在 JSX 里摆字面量
+    const dark = colord(colors.background).isDark();
+    // 与总览卡同一张玻璃面：透出顶部的环境光，而不是压一块实心白
     const cardSurface = {
-        backgroundColor: colors.surface,
-        borderColor: colors.border,
+        backgroundColor: dark
+            ? 'rgba(255,255,255,0.06)'
+            : 'rgba(255,255,255,0.66)',
+        borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.85)',
     };
-    const cardOutline = { borderColor: colors.border };
+    const cardOutline = {
+        borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+    };
 
     return (
         <View

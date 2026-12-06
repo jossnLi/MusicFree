@@ -13,11 +13,14 @@ export function CollectionCover({
     fallbackIcon,
     size,
     round = false,
+    radius = undefined,
 }: {
     coverRef?: MediaRef;
     fallbackIcon: IconName;
     size?: number;
     round?: boolean;
+    /** 方角半径（网格里要更大一档）；省略走 MediaCover 默认 md */
+    radius?: number;
 }) {
     const source = useLocalMusicCover(coverRef);
     return (
@@ -26,6 +29,7 @@ export function CollectionCover({
             fallbackIcon={fallbackIcon}
             size={size}
             round={round}
+            radius={radius}
         />
     );
 }
