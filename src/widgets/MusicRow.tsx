@@ -14,8 +14,8 @@ import { formatDuration } from '@/utils/time';
 
 import type { MusicItem } from '@/types';
 
-/** 行内封面边长（dp）：与设计稿 56 一致，行高 = 封面 + 上下内距 */
-const COVER = 52;
+/** 行内封面边长（dp）：与设计稿一致，行高 = 封面 + 上下内距（64 + 2×12 = 88） */
+const COVER = 64;
 
 interface MusicRowProps {
     item: MusicItem;
@@ -100,13 +100,13 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
                         source={artwork}
                         fallbackIcon="disc-3"
                         size={COVER}
-                        radius={radius.lg}
+                        radius={radius.xl}
                     />
                 </View>
             }
             title={
                 <Text
-                    size="md"
+                    size="lg"
                     weight={isCurrent ? 'medium' : 'regular'}
                     color={isCurrent ? 'primary' : 'text'}
                     numberOfLines={1}

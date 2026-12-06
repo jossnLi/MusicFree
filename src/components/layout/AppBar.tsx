@@ -203,7 +203,7 @@ export function AppBar({
                     {center ??
                         (title != null ? (
                             <Text
-                                size={large ? '3xl' : 'lg'}
+                                size={large ? '3xl' : '2xl'}
                                 weight="bold"
                                 numberOfLines={1}
                                 style={[

@@ -1,5 +1,4 @@
 import { useNavigation } from '@react-navigation/native';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect } from 'react';
 import {
@@ -41,7 +40,6 @@ import { useT } from '@/i18n';
 import { colord } from '@/utils/color';
 import { firstNonBlank } from '@/utils/text';
 
-import { MusicBarRing } from './MusicBarRing';
 import { showPlayQueuePanel } from './overlays/PlayQueuePanel';
 
 // 组件专属几何字面量（无对应 token）
@@ -105,8 +103,8 @@ export function MusicBar({
 }: {
     floating?: boolean;
     /**
-     * 胶囊形态：留在布局里、左右各让一档的圆角玻璃条（tab 页用）。
-     * 与 floating 同一套材质，只是不绝对浮起——列表因此不会被压在玻璃下面
+     * 胶囊形态：留在布局里、左右各让一档的白色圆角条（tab 页用）。
+     * 与 floating 同一套材质，只是不绝对浮起——列表因此不会被压在条下面
      */
     capsule?: boolean;
     /**
@@ -296,7 +294,7 @@ export function MusicBar({
                         <MediaCover
                             source={current.artwork}
                             fallbackIcon="disc-3"
-                            round
+                            radius={12}
                             size={COVER}
                         />
                         <View style={styles.textCol}>
@@ -339,53 +337,19 @@ export function MusicBar({
     );
 
     if (floating || capsule) {
-        const dark = colord(colors.background).isDark();
-        // 玻璃卡：与底部 tab 胶囊同一套材质（薄渐变底 + 背景模糊 + 顶部镜面弧 + 发丝边）
+        // 白色胶囊卡（设计稿：实心 surface + 全圆角 + 高程），不再走模糊玻璃与环绕进度：
+        // 页面上只留一条干净的白条，内容与控件才是视觉重点
         const card = (
             <View
                 style={[
-                    styles.glassCard,
-                    dark ? styles.glassDark : styles.glassLight,
+                    styles.solidCard,
+                    {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                    },
                 ]}
             >
-                <BlurView
-                    intensity={dark ? 60 : 80}
-                    tint={dark ? 'dark' : 'light'}
-                    experimentalBlurMethod="dimezisBlurView"
-                    pointerEvents="none"
-                    style={StyleSheet.absoluteFill}
-                />
-                <LinearGradient
-                    pointerEvents="none"
-                    colors={
-                        dark
-                            ? [
-                                  'rgba(70,70,76,0.62)',
-                                  'rgba(28,28,32,0.50)',
-                                  'rgba(46,46,52,0.58)',
-                              ]
-                            : [
-                                  'rgba(255,255,255,0.64)',
-                                  'rgba(255,255,255,0.48)',
-                                  'rgba(255,255,255,0.58)',
-                              ]
-                    }
-                    start={{ x: 0.1, y: 0 }}
-                    end={{ x: 0.9, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                />
-                <LinearGradient
-                    pointerEvents="none"
-                    colors={
-                        dark
-                            ? ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']
-                            : ['rgba(255,255,255,0.72)', 'rgba(255,255,255,0)']
-                    }
-                    style={styles.glassSheen}
-                />
                 {content}
-                {/* 进度沿胶囊轮廓走一圈：压在最上层，厚度只有 2dp，不抢内容的边距 */}
-                <MusicBarRing />
             </View>
         );
 
@@ -487,26 +451,12 @@ const styles = StyleSheet.create({
         paddingTop: space.sm,
         backgroundColor: 'transparent',
     },
-    /** 玻璃条：胶囊形（iOS 26 液态玻璃）——薄渐变底 + 模糊 + 镜面弧 + 发丝边 + 投影 */
-    glassCard: {
+    /** 白色胶囊条：全圆角实心卡 + 发丝边 + 高程（设计稿底部播放条） */
+    solidCard: {
         borderRadius: radius.full,
         overflow: 'hidden',
-        paddingVertical: space.xs,
+        borderWidth: StyleSheet.hairlineWidth,
         ...elevation.lg,
-    },
-    glassLight: {
-        shadowColor: '#000',
-    },
-    glassDark: {
-        shadowColor: '#000',
-    },
-    /** 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来；让开 2 给环绕进度，免得两道线并排 */
-    glassSheen: {
-        position: 'absolute',
-        top: 2,
-        left: 0,
-        right: 0,
-        height: 22,
     },
     /** 浮起形态的行：改用矮一档的行高，把高度让给进度胶囊与玻璃质感 */
     rowFloat: {

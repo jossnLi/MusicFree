@@ -25,13 +25,18 @@ import type {
 } from '../types';
 
 /** 全出血封面高（伸到状态栏下）；导出供编排层设 AppBar 转实底的阈值 */
-export const COVER_HEIGHT = 262;
+export const COVER_HEIGHT = 300;
 /** 封面底部渐隐高：由封面淡入页面基底，让正文与封面平滑衔接（基底是模糊壁纸时需要更长过渡） */
-const COVER_FADE_HEIGHT = 140;
+const COVER_FADE_HEIGHT = 96;
 /** 接缝下方把加浓的幕布收回页面浓度的高度；只在有壁纸时用到 */
 const SEAM_TAIL_HEIGHT = 96;
 /** 无封面兜底图标圆底的幕布浓度：固定值，不随用户调的控件不透明度变 */
 const FALLBACK_SHELL_ALPHA = 0.45;
+/** 头图里的封面缩略图边长与圆角（设计稿 74/75/76：88 见方、20 圆角） */
+const HERO_COVER = 88;
+/** 头图上承白字的暗幕：上端留一点原图，主体压到足以让白字 4.5:1 */
+const SCRIM_TOP_ALPHA = 0.18;
+const SCRIM_BOTTOM_ALPHA = 0.66;
 
 interface CollectionHeaderProps {
     header: CollectionHeaderData;
@@ -41,15 +46,14 @@ interface CollectionHeaderProps {
     onPressDescription(): void;
 }
 
-/** 标题行右端的收藏切换：surface 圆底衬出可点，实心心形 + 主色 + toggle 读屏态共同表达「已收藏」（横屏侧栏复用） */
+/** 标题行右端的收藏切换：coverText 图标 + 半透明深底，压在头图上仍可辨（横屏侧栏复用） */
 export function StarButton({ star }: { star: CollectionStarCapability }) {
-    const colors = useColors();
     const t = useT();
     return (
-        <View style={[styles.starShell, { backgroundColor: colors.surface }]}>
+        <View style={styles.heroStar}>
             <IconButton
                 icon={star.isStarred ? 'heart-filled' : 'heart'}
-                tone={star.isStarred ? 'primary' : 'text'}
+                tone={star.isStarred ? 'coverAccent' : 'coverText'}
                 busy={star.isPending}
                 disabled={star.isPending}
                 checked={star.isStarred}
@@ -61,7 +65,7 @@ export function StarButton({ star }: { star: CollectionStarCapability }) {
 }
 
 /**
- * 集合详情头部：全出血封面 + 标题 + 描述可点行 + 创建者（纯 prop 驱动，换肤隔离单元）
+ * 集合详情头部：全出血封面 + 暗幕 + 封面缩略图与标题（设计稿 74/75/76/82 版式）
  * 封面故意不吃 top inset（伸到状态栏下）；ImmersiveAppBar 浮其上
  */
 export function CollectionHeader({
@@ -79,7 +83,6 @@ export function CollectionHeader({
     const artworkUri = firstNonBlank(artwork);
     // 记失败的具体 URL（非布尔）：源变新值即重试，不因旧 URL 失败永久遮盖新封面 / 头像
     const [failedArtwork, setFailedArtwork] = useState<string>();
-    const [failedAvatar, setFailedAvatar] = useState<string>();
     // 描述超两行才给「展开」列（点开面板）；短文本纯展示、无 chevron
     const [descOverflow, setDescOverflow] = useState(false);
     // 平板：正文块内容线 16 → 32，与下方媒体行同一条线（手机 undefined、styles.body 原样）
@@ -91,8 +94,14 @@ export function CollectionHeader({
     const hasCover = artworkUri !== undefined && !coverFailed;
     // 有壁纸且无封面时 band 本身就是壁纸，无物可渐隐；再叠幕布只会在下沿切出一条更暗的边
     const showFade = hasCover || !hasThemedBackground;
-    const avatarFailed =
-        creator?.avatar !== undefined && failedAvatar === creator.avatar;
+
+    // 头图下一行小字（设计稿「128 首 · 我创建的歌单」）：创建者与详情合并成一条，缺项自动省略
+    const metaLine = [
+        firstNonBlank(creator?.name),
+        ...details.filter(d => firstNonBlank(d) !== undefined),
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
         <View>
@@ -135,6 +144,19 @@ export function CollectionHeader({
                         />
                     </View>
                 )}
+                {/* 承白字的暗幕：设计稿的头图是封面压暗后的色雾，标题与元信息压在上面 */}
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={[
+                        colord(colors.coverScrim)
+                            .alpha(SCRIM_TOP_ALPHA)
+                            .toRgbString(),
+                        colord(colors.coverScrim)
+                            .alpha(SCRIM_BOTTOM_ALPHA)
+                            .toRgbString(),
+                    ]}
+                    style={StyleSheet.absoluteFill}
+                />
                 {showFade ? (
                     <LinearGradient
                         colors={fade.colors}
@@ -143,6 +165,60 @@ export function CollectionHeader({
                         pointerEvents="none"
                     />
                 ) : null}
+                {/* 头图内容：封面缩略图 + 标题 + 元信息，压在下沿 */}
+                <View style={[styles.heroBody, gutter ?? null]}>
+                    <View style={styles.heroRow}>
+                        {hasCover ? (
+                            <Image
+                                key={`thumb-${artworkUri}`}
+                                source={artworkUri}
+                                style={styles.heroCover}
+                                onError={() => setFailedArtwork(artworkUri)}
+                            />
+                        ) : (
+                            <View
+                                style={[
+                                    styles.heroCover,
+                                    styles.heroCoverFallback,
+                                    {
+                                        backgroundColor: colord(
+                                            colors.coverText,
+                                        )
+                                            .alpha(0.12)
+                                            .toRgbString(),
+                                    },
+                                ]}
+                            >
+                                <Icon
+                                    name={fallbackIcon}
+                                    size="3xl"
+                                    color="coverTextSecondary"
+                                />
+                            </View>
+                        )}
+                        <View style={styles.heroText}>
+                            <Text
+                                size="3xl"
+                                weight="bold"
+                                color="coverText"
+                                numberOfLines={2}
+                                style={styles.title}
+                            >
+                                {title}
+                            </Text>
+                            {metaLine ? (
+                                <Text
+                                    size="md"
+                                    color="coverTextSecondary"
+                                    numberOfLines={1}
+                                >
+                                    {metaLine}
+                                </Text>
+                            ) : null}
+                        </View>
+                        {star ? <StarButton star={star} /> : null}
+                    </View>
+                </View>
             </View>
             {/* 接缝下方把加浓的幕布收回页面浓度：图像切换发生在幕布最浓处，两侧一致。
                 与渐隐带同门控——不画渐隐时接缝上下本就都是壁纸、没有接缝，
@@ -154,128 +230,55 @@ export function CollectionHeader({
                     pointerEvents="none"
                 />
             ) : null}
-            <View style={gutter ? [styles.body, gutter] : styles.body}>
-                <View style={styles.titleRow}>
-                    <Text
-                        size="2xl"
-                        weight="bold"
-                        numberOfLines={2}
-                        style={styles.title}
+            {description ? (
+                <View style={gutter ? [styles.body, gutter] : styles.body}>
+                    <View
+                        style={styles.descMeasure}
+                        pointerEvents="none"
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
                     >
-                        {title}
-                    </Text>
-                    {star ? <StarButton star={star} /> : null}
-                </View>
-                {creator || details.length > 0 ? (
-                    <View style={styles.meta}>
-                        {creator ? (
-                            <View style={styles.creatorRow}>
-                                {creator.avatar && !avatarFailed ? (
-                                    <Image
-                                        key={creator.avatar}
-                                        source={creator.avatar}
-                                        style={[
-                                            styles.avatar,
-                                            {
-                                                backgroundColor:
-                                                    colors.surfaceVariant,
-                                            },
-                                        ]}
-                                        onError={() =>
-                                            setFailedAvatar(creator.avatar)
-                                        }
-                                    />
-                                ) : creator.avatar ? (
-                                    <View
-                                        style={[
-                                            styles.avatar,
-                                            styles.avatarFallback,
-                                            {
-                                                backgroundColor:
-                                                    colors.surfaceVariant,
-                                            },
-                                        ]}
-                                    >
-                                        <Icon
-                                            name="user-round"
-                                            size="sm"
-                                            color="textSecondary"
-                                        />
-                                    </View>
-                                ) : null}
-                                <Text
-                                    size="md"
-                                    color="textSecondary"
-                                    numberOfLines={1}
-                                    style={styles.creatorName}
-                                >
-                                    {creator.name}
-                                </Text>
-                            </View>
-                        ) : null}
-                        {details.length > 0 ? (
-                            <Text
-                                size="md"
-                                color="textSecondary"
-                                numberOfLines={1}
-                            >
-                                {details.join(' · ')}
-                            </Text>
-                        ) : null}
-                    </View>
-                ) : null}
-                {description ? (
-                    <>
-                        <View
-                            style={styles.descMeasure}
-                            pointerEvents="none"
-                            accessibilityElementsHidden
-                            importantForAccessibility="no-hide-descendants"
+                        <Text
+                            size="sm"
+                            onTextLayout={e =>
+                                setDescOverflow(e.nativeEvent.lines.length > 2)
+                            }
                         >
-                            <Text
-                                size="sm"
-                                onTextLayout={e =>
-                                    setDescOverflow(
-                                        e.nativeEvent.lines.length > 2,
-                                    )
-                                }
-                            >
-                                {description}
-                            </Text>
-                        </View>
-                        {descOverflow ? (
-                            <Pressable
-                                style={styles.descRow}
-                                onPress={onPressDescription}
-                                accessibilityRole="button"
-                            >
-                                <Text
-                                    size="sm"
-                                    color="textSecondary"
-                                    numberOfLines={2}
-                                    style={styles.desc}
-                                >
-                                    {description}
-                                </Text>
-                                <Icon
-                                    name="chevron-right"
-                                    size={18}
-                                    color="textSecondary"
-                                />
-                            </Pressable>
-                        ) : (
+                            {description}
+                        </Text>
+                    </View>
+                    {descOverflow ? (
+                        <Pressable
+                            style={styles.descRow}
+                            onPress={onPressDescription}
+                            accessibilityRole="button"
+                        >
                             <Text
                                 size="sm"
                                 color="textSecondary"
                                 numberOfLines={2}
-                                style={styles.descPlain}
+                                style={styles.desc}
                             >
                                 {description}
                             </Text>
-                        )}
-                    </>
-                ) : null}
-            </View>
+                            <Icon
+                                name="chevron-right"
+                                size={18}
+                                color="textSecondary"
+                            />
+                        </Pressable>
+                    ) : (
+                        <Text
+                            size="sm"
+                            color="textSecondary"
+                            numberOfLines={2}
+                            style={styles.descPlain}
+                        >
+                            {description}
+                        </Text>
+                    )}
+                </View>
+            ) : null}
         </View>
     );
 }
@@ -306,21 +309,45 @@ const styles = StyleSheet.create({
         padding: space.lg,
         borderRadius: radius.full,
     },
-    body: {
-        paddingHorizontal: space.lg,
-        paddingTop: space.xs,
+    /** 头图内容块：压在下沿，与列表同一内容线 */
+    heroBody: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: space.xl,
+        paddingHorizontal: layout.screenGutter,
     },
-    titleRow: {
+    heroRow: {
         flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: space.lg,
+    },
+    heroCover: {
+        width: HERO_COVER,
+        height: HERO_COVER,
+        borderRadius: radius['2xl'],
+    },
+    heroCoverFallback: {
         alignItems: 'center',
-        gap: space.sm,
+        justifyContent: 'center',
+    },
+    heroText: {
+        flex: 1,
+        minWidth: 0,
+        gap: space.xs,
     },
     title: {
-        flex: 1,
+        flexShrink: 1,
+        letterSpacing: -0.4,
     },
-    /** 圆底衬在 background 上，让收藏读作可点控件而非标题旁的状态图标 */
-    starShell: {
+    /** 收藏钮压在头图上：深色半透明圆底托住图标 */
+    heroStar: {
         borderRadius: radius.full,
+        backgroundColor: 'rgba(0,0,0,0.28)',
+    },
+    body: {
+        paddingHorizontal: space.lg,
+        paddingTop: space.sm,
     },
     descRow: {
         flexDirection: 'row',
@@ -341,26 +368,5 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         opacity: 0,
-    },
-    meta: {
-        marginTop: space.sm,
-        gap: space.xs,
-    },
-    creatorRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-    },
-    avatar: {
-        width: 22,
-        height: 22,
-        borderRadius: radius.full,
-    },
-    avatarFallback: {
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    creatorName: {
-        flexShrink: 1,
     },
 });

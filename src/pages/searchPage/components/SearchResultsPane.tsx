@@ -11,6 +11,7 @@ import { TabView } from 'react-native-tab-view';
 
 import { ChipRow } from '@/components/ui/ChipRow';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
+import { SearchTypeTabs } from './SearchTypeTabs';
 import { useSearchablePlugins } from '@/core/plugin';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
@@ -19,10 +20,9 @@ import { SEARCH_TYPES } from '../lib/searchTypes';
 
 import { SearchResults } from './SearchResults';
 import { SourceDirectory } from './SourceDirectory';
-import { TypeSegment } from './TypeSegment';
 
-import type { TypeSegmentItem } from './TypeSegment';
 import type { SearchType } from '../lib/searchTypes';
+import type { SearchTypeTabItem } from './SearchTypeTabs';
 import type {
     NavigationState,
     SceneRendererProps,
@@ -68,9 +68,9 @@ export function SearchResultsPane({ query }: { query: string }) {
         routes.findIndex(r => r.key === activeSourcePlatform),
     );
 
-    const typeTabs: TypeSegmentItem<SearchType>[] = SEARCH_TYPES.map(key => ({
+    const typeTabs: SearchTypeTabItem<SearchType>[] = SEARCH_TYPES.map(key => ({
         key,
-        label: t(`media.type.${key}`),
+        label: t(`search.type.${key}`),
     }));
     const sourceItems = useMemo(
         () => routes.map(r => ({ key: r.key, label: r.title })),
@@ -140,7 +140,7 @@ export function SearchResultsPane({ query }: { query: string }) {
                     onSelect={setActiveSourcePlatform}
                 />
                 <View style={styles.wideResults}>
-                    <TypeSegment
+                    <SearchTypeTabs
                         items={typeTabs}
                         value={type}
                         onChange={setType}
@@ -172,7 +172,7 @@ export function SearchResultsPane({ query }: { query: string }) {
 
     return (
         <>
-            <TypeSegment items={typeTabs} value={type} onChange={setType} />
+            <SearchTypeTabs items={typeTabs} value={type} onChange={setType} />
             {routes.length === 0 ? (
                 noSource
             ) : (
