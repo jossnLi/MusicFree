@@ -675,6 +675,7 @@
         "toastUncaught": "Something went wrong. See About → Error log"
     },
     "home": {
+        "library": "Library",
         "searchPrompt": "Search music",
         "playlists": {
             "local": "Mine",

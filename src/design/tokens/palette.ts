@@ -21,11 +21,11 @@ export const palette = {
     neutral950: '#101010',
     neutral1000: '#000000',
 
-    /* 品牌暖橙阶：数值越大越深（同中性阶约定）。浅色语境取 500，深色语境（深色主题 + 沉浸播放页）取更亮的 400 */
-    brandOrange400: '#ff6f3c',
-    brandOrange500: '#f2600a',
-    brandOrange550: '#e8590c',
-    brandOrange600: '#c2410c',
+    /* 品牌绿阶（对齐 QQ 音乐品牌绿）：数值越大越深（同中性阶约定）。浅色语境取 500，深色语境（深色主题 + 沉浸播放页）取更亮的 400 */
+    brandGreen400: '#4ad98f',
+    brandGreen500: '#31c27c',
+    brandGreen550: '#22a96a',
+    brandGreen600: '#177d4e',
 
     red: '#dc2626',
     redBright: '#ef4444',

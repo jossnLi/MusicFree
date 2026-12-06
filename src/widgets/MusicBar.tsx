@@ -1,4 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect } from 'react';
 import {
     StyleSheet,
@@ -31,10 +33,11 @@ import {
     usePlaybackState,
     useProgress,
 } from '@/core/player';
-import { layout, space, useColors } from '@/design';
+import { elevation, layout, radius, space, useColors } from '@/design';
 import { useCompactHeight } from '@/hooks/useCompactHeight';
 import { useLayoutClass, type LayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
+import { colord } from '@/utils/color';
 import { firstNonBlank } from '@/utils/text';
 
 import { showPlayQueuePanel } from './overlays/PlayQueuePanel';
@@ -42,6 +45,8 @@ import { showPlayQueuePanel } from './overlays/PlayQueuePanel';
 // 组件专属几何字面量（无对应 token）
 const COVER = 40;
 const PROGRESS_HEIGHT = 2;
+/** 播放条上方内容渐隐的高度 */
+const FLOAT_SCRIM_HEIGHT = 56;
 
 /** 行的共有排布；两档行高各自 spread 出一份静态样式 */
 const ROW_BASE = {
@@ -86,8 +91,27 @@ function MusicBarProgress() {
 /**
  * 迷你播放条：贴底展示当前曲 + 传输控制，主区横滑切歌、点按进播放详情
  * drop-in widget，页面按需引入；无当前曲时不渲染
+ *
+ * floating：浮起形态——不贴边、不铺满，改成一张离底一档的圆角卡（首页在用）。
+ * 内容与交互完全一致，只换外壳：卡自带发丝边与高程，页面因此能露出自己的背景。
  */
-export function MusicBar() {
+export function MusicBar({
+    floating = false,
+    capsule = false,
+    bottomInset,
+}: {
+    floating?: boolean;
+    /**
+     * 胶囊形态：留在布局里、左右各让一档的圆角玻璃条（tab 页用）。
+     * 与 floating 同一套材质，只是不绝对浮起——列表因此不会被压在玻璃下面
+     */
+    capsule?: boolean;
+    /**
+     * 底部安全区的接管值（dp）：默认自己扛 inset。
+     * 底下有常驻 tab 栏时传 0 或一档小间距——安全区已经由 tab 栏吃掉，这里再扛一次会多出一条空带
+     */
+    bottomInset?: number;
+} = {}) {
     const t = useT();
     const colors = useColors();
     const insets = useSafeAreaInsets();
@@ -207,15 +231,18 @@ export function MusicBar() {
         ? t('musicBar.a11y.paused', { title })
         : t('musicBar.a11y.current', { title });
 
-    return (
-        <View
-            style={{
-                backgroundColor: colors.surface,
-                paddingBottom: insets.bottom,
-            }}
-        >
-            <MusicBarProgress />
-            <View style={rowLayout ? [rowBase, rowLayout] : rowBase}>
+    const content = (
+        <>
+            {/* 浮起玻璃形态不画进度：一条贴在玻璃上的线在液态玻璃里始终显得多余 */}
+            {floating ? null : <MusicBarProgress />}
+            {/* 浮起卡本身就是那条内容列，不再按平板列宽收一遍 */}
+            <View
+                style={
+                    floating || !rowLayout
+                        ? [rowBase, floating ? styles.rowFloat : null]
+                        : [rowBase, rowLayout]
+                }
+            >
                 <GestureDetector gesture={gesture}>
                     <Animated.View
                         style={[styles.main, mainAnimated]}
@@ -296,6 +323,107 @@ export function MusicBar() {
                     onPress={openQueue}
                 />
             </View>
+        </>
+    );
+
+    if (floating || capsule) {
+        const dark = colord(colors.background).isDark();
+        // 玻璃卡：与底部 tab 胶囊同一套材质（薄渐变底 + 背景模糊 + 顶部镜面弧 + 发丝边）
+        const card = (
+            <View
+                style={[
+                    styles.glassCard,
+                    dark ? styles.glassDark : styles.glassLight,
+                ]}
+            >
+                <BlurView
+                    intensity={dark ? 60 : 80}
+                    tint={dark ? 'dark' : 'light'}
+                    experimentalBlurMethod="dimezisBlurView"
+                    pointerEvents="none"
+                    style={StyleSheet.absoluteFill}
+                />
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={
+                        dark
+                            ? [
+                                  'rgba(70,70,76,0.62)',
+                                  'rgba(28,28,32,0.50)',
+                                  'rgba(46,46,52,0.58)',
+                              ]
+                            : [
+                                  'rgba(255,255,255,0.64)',
+                                  'rgba(255,255,255,0.48)',
+                                  'rgba(255,255,255,0.58)',
+                              ]
+                    }
+                    start={{ x: 0.1, y: 0 }}
+                    end={{ x: 0.9, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                />
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={
+                        dark
+                            ? ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']
+                            : ['rgba(255,255,255,0.72)', 'rgba(255,255,255,0)']
+                    }
+                    style={styles.glassSheen}
+                />
+                {content}
+            </View>
+        );
+
+        if (floating) {
+            // 浮起形态：绝对压在内容之上，内容从玻璃条下方穿过
+            return (
+                <View style={styles.floatOuter} pointerEvents="box-none">
+                    {/* 播放条上方的内容渐隐：内容化进底色，玻璃才有一层安静的背景 */}
+                    <LinearGradient
+                        pointerEvents="none"
+                        colors={[
+                            colord(colors.background).alpha(0).toRgbString(),
+                            colord(colors.background).alpha(0.96).toRgbString(),
+                        ]}
+                        style={styles.floatScrim}
+                    />
+                    {card}
+                    <View
+                        style={{
+                            height:
+                                bottomInset ??
+                                Math.max(insets.bottom, space.md),
+                        }}
+                    />
+                </View>
+            );
+        }
+
+        // 胶囊形态：留在布局里（tab 页用），内容到此为止，不再被玻璃压住
+        return (
+            <View
+                style={[
+                    styles.capsuleBand,
+                    {
+                        paddingBottom:
+                            bottomInset ?? Math.max(insets.bottom, space.md),
+                    },
+                ]}
+            >
+                {card}
+            </View>
+        );
+    }
+
+    return (
+        <View
+            style={{
+                backgroundColor: colors.surface,
+                paddingBottom: bottomInset ?? insets.bottom,
+            }}
+        >
+            {content}
         </View>
     );
 }
@@ -323,6 +451,57 @@ export function musicBarRowLayoutFor(
 }
 
 const styles = StyleSheet.create({
+    /** 浮起形态的外壳：绝对压在内容之上，左右各留一档，卡片自己在中间 */
+    floatOuter: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingHorizontal: 12,
+        paddingTop: space.sm,
+    },
+    /** 玻璃条上方的内容渐隐（比外壳左右各多出一档，出血到屏幕边） */
+    floatScrim: {
+        position: 'absolute',
+        left: -12,
+        right: -12,
+        top: -FLOAT_SCRIM_HEIGHT,
+        height: FLOAT_SCRIM_HEIGHT + space.sm,
+    },
+    /** 胶囊形态的外壳：留在布局里，左右让出一档，页面背景从两侧透出来 */
+    capsuleBand: {
+        paddingHorizontal: 12,
+        paddingTop: space.sm,
+        backgroundColor: 'transparent',
+    },
+    /** 玻璃条：胶囊形（iOS 26 液态玻璃）——薄渐变底 + 模糊 + 镜面弧 + 发丝边 + 投影 */
+    glassCard: {
+        borderRadius: radius.full,
+        borderWidth: StyleSheet.hairlineWidth * 2,
+        overflow: 'hidden',
+        paddingVertical: space.xs,
+        ...elevation.lg,
+    },
+    glassLight: {
+        borderColor: 'rgba(255,255,255,0.86)',
+        shadowColor: '#000',
+    },
+    glassDark: {
+        borderColor: 'rgba(255,255,255,0.18)',
+        shadowColor: '#000',
+    },
+    /** 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来 */
+    glassSheen: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 22,
+    },
+    /** 浮起形态的行：改用矮一档的行高，把高度让给进度胶囊与玻璃质感 */
+    rowFloat: {
+        height: layout.miniPlayerCompactHeight,
+    },
     track: {
         position: 'absolute',
         top: 0,

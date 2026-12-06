@@ -16,13 +16,11 @@ import AppearanceScreen from '@/pages/appearance';
 import ArtistDetailScreen from '@/pages/artistDetail';
 import BackupRestoreScreen from '@/pages/backupRestore';
 import DirectoryBrowserScreen from '@/pages/directoryBrowser';
-import DownloadManagerScreen from '@/pages/downloadManager';
 import EditLyricScreen from '@/pages/editLyric';
 import EditPlaylistInfoScreen from '@/pages/editPlaylistInfo';
 import ErrorLogScreen from '@/pages/errorLog';
 import HistoryScreen from '@/pages/history';
 import LocalCollectionDetailScreen from '@/pages/localCollectionDetail';
-import LocalMusicScreen from '@/pages/localMusic';
 import MusicCommentsScreen from '@/pages/musicComments';
 import MusicDetailScreen from '@/pages/musicDetail';
 import MusicSelectionScreen from '@/pages/musicSelection';
@@ -32,17 +30,15 @@ import PluginAlbumDetailScreen from '@/pages/pluginAlbumDetail';
 import PluginManagerScreen from '@/pages/pluginManager';
 import PluginPlaylistDetailScreen from '@/pages/pluginPlaylistDetail';
 import PluginSubscriptionsScreen from '@/pages/pluginSubscriptions';
-import RecommendPlaylistsScreen from '@/pages/recommendPlaylists';
 import RestoreResultScreen from '@/pages/restoreResult';
 import ScanSettingsScreen from '@/pages/scanSettings';
 import SearchInListScreen from '@/pages/searchInList';
 import SearchPageScreen from '@/pages/searchPage';
 import SettingsScreen from '@/pages/settings';
 import ThemeEditorScreen from '@/pages/themeEditor';
-import TopListScreen from '@/pages/topList';
 import TopListDetailScreen from '@/pages/topListDetail';
 
-import { HomeDrawer } from './HomeDrawer';
+import { MainTabs } from './MainTabs';
 
 import type { DevStackParamList } from './routes';
 
@@ -63,10 +59,9 @@ export function RootNavigator() {
                 freezeOnBlur: true,
             }}
         >
-            <Stack.Screen name="Home" component={HomeDrawer} />
+            <Stack.Screen name="Home" component={MainTabs} />
             <Stack.Screen name="SearchPage" component={SearchPageScreen} />
             <Stack.Screen name="History" component={HistoryScreen} />
-            <Stack.Screen name="LocalMusic" component={LocalMusicScreen} />
             <Stack.Screen
                 name="LocalCollectionDetail"
                 component={LocalCollectionDetailScreen}
@@ -120,24 +115,15 @@ export function RootNavigator() {
                 name="PluginSubscriptions"
                 component={PluginSubscriptionsScreen}
             />
-            <Stack.Screen name="TopList" component={TopListScreen} />
             <Stack.Screen
                 name="TopListDetail"
                 component={TopListDetailScreen}
-            />
-            <Stack.Screen
-                name="RecommendPlaylists"
-                component={RecommendPlaylistsScreen}
             />
             <Stack.Screen name="ArtistDetail" component={ArtistDetailScreen} />
             <Stack.Screen name="SearchInList" component={SearchInListScreen} />
             <Stack.Screen
                 name="BackupRestore"
                 component={BackupRestoreScreen}
-            />
-            <Stack.Screen
-                name="DownloadManager"
-                component={DownloadManagerScreen}
             />
             <Stack.Screen
                 name="RestoreResult"

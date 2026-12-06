@@ -638,6 +638,7 @@
         "toastUncaught": "出错了，可在「关于 → 错误日志」查看详情"
     },
     "home": {
+        "library": "音乐库",
         "searchPrompt": "搜索音乐",
         "playlists": {
             "local": "我的",

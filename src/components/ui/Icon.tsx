@@ -12,6 +12,11 @@ interface IconProps {
     color?: keyof Colors | (string & {});
     /** 透传样式：定位/边距等 */
     style?: StyleProp<ViewStyle>;
+    /**
+     * 描边宽度（24 网格单位）：不给走按尺寸自动分档；
+     * 给 iconStroke.monoline 走「整屏同重」的写法
+     */
+    strokeWidth?: number;
     /** 给了 = 承载语义（读屏朗读）；不给 = 装饰性（读屏跳过） */
     accessibilityLabel?: string;
 }
@@ -33,6 +38,7 @@ export function Icon({
     size = 'md',
     color = 'text',
     style,
+    strokeWidth,
     accessibilityLabel,
 }: IconProps) {
     const colors = useColors();
@@ -54,7 +60,7 @@ export function Icon({
             width={px}
             height={px}
             color={resolved}
-            strokeWidth={strokeFor(px)}
+            strokeWidth={strokeWidth ?? strokeFor(px)}
             style={style}
             {...a11y}
         />

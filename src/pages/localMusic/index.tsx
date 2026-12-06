@@ -7,7 +7,6 @@ import { AppBar } from '@/components/layout/AppBar';
 import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
 import { useLocalMusicList, useScanStatus } from '@/core/localMusic';
-import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { MusicBar } from '@/widgets/MusicBar';
@@ -30,7 +29,6 @@ import {
  */
 function GrantedLibrary() {
     const t = useT();
-    const back = useBackAction();
     const navigation = useNavigation();
     const overflow = useLibraryOverflowMenu();
     const setRescanRequested = useSetAtom(rescanRequestedAtom);
@@ -82,7 +80,7 @@ function GrantedLibrary() {
               label: t('common.back'),
               onPress: () => setRescanRequested(false),
           }
-        : back;
+        : undefined;
     // 搜索只在「全部」页给：其余 Tab 是集合列表，搜索入口在各集合详情页内
     const showSearch =
         !scanning && !rescanActive && view === 'all' && musicList.length > 0;
@@ -90,6 +88,8 @@ function GrantedLibrary() {
         <>
             <AppBar
                 title={t('localMusic.title')}
+                large
+                transparent
                 leading={leading}
                 contentWidth={inPane ? undefined : 'list'}
                 actions={
@@ -128,7 +128,6 @@ function GrantedLibrary() {
  */
 export default function LocalMusicScreen() {
     const t = useT();
-    const back = useBackAction();
     const navigation = useNavigation();
     const { status, requesting, request } = useStorageReadAccess();
     const setRescanRequested = useSetAtom(rescanRequestedAtom);
@@ -153,7 +152,8 @@ export default function LocalMusicScreen() {
                 <>
                     <AppBar
                         title={t('localMusic.title')}
-                        leading={back}
+                        large
+                        transparent
                         contentWidth="list"
                     />
                     <View style={styles.content}>
@@ -161,13 +161,13 @@ export default function LocalMusicScreen() {
                             <PermissionGate
                                 requesting={requesting}
                                 onGrant={request}
-                                onDismiss={() => navigation.goBack()}
+                                onDismiss={() => navigation.navigate('Home')}
                             />
                         )}
                     </View>
                 </>
             )}
-            <MusicBar />
+            <MusicBar capsule bottomInset={0} />
         </Screen>
     );
 }

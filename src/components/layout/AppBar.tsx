@@ -85,6 +85,13 @@ interface AppBarProps {
      * 栏本身恒通栏铺色；只影响行内元素的横向位置。手机上无效果
      */
     contentWidth?: ContentColumnKind;
+    /**
+     * 大标题：标题放大到 3xl 与行内动作同排（tab 根页用它，
+     * 页面因此只剩一条页头，大标题不再独占一行）
+     */
+    large?: boolean;
+    /** 透明顶栏：页面顶部有自己的环境光 / 底光时用，避免 1px 分隔线把光截断 */
+    transparent?: boolean;
     style?: StyleProp<ViewStyle>;
 }
 
@@ -129,6 +136,8 @@ export function AppBar({
     actions,
     overflow,
     contentWidth,
+    large = false,
+    transparent = false,
     style,
 }: AppBarProps) {
     const colors = useColors();
@@ -145,15 +154,20 @@ export function AppBar({
         <View
             style={[
                 styles.container,
-                {
-                    paddingTop: insets.top,
-                    backgroundColor: colors.surface,
-                    borderBottomColor: colors.border,
-                },
+                { paddingTop: insets.top, borderBottomColor: colors.border },
+                transparent
+                    ? styles.bgTransparent
+                    : { backgroundColor: colors.surface },
+                transparent ? styles.transparentBar : null,
                 style,
             ]}
         >
-            <View style={rowLayout ? [rowBase, rowLayout] : rowBase}>
+            <View
+                style={[
+                    rowLayout ? [rowBase, rowLayout] : rowBase,
+                    large ? styles.rowLarge : null,
+                ]}
+            >
                 <View style={styles.leading}>
                     {leading ? (
                         <IconButton
@@ -174,10 +188,13 @@ export function AppBar({
                     {center ??
                         (title != null ? (
                             <Text
-                                size="lg"
+                                size={large ? '3xl' : 'lg'}
                                 weight="bold"
                                 numberOfLines={1}
-                                style={styles.title}
+                                style={[
+                                    styles.title,
+                                    large ? styles.titleLarge : null,
+                                ]}
                             >
                                 {title}
                             </Text>
@@ -214,6 +231,12 @@ const styles = StyleSheet.create({
     container: {
         borderBottomWidth: APP_BAR_BORDER_WIDTH,
     },
+    transparentBar: {
+        borderBottomWidth: 0,
+    },
+    bgTransparent: {
+        backgroundColor: 'transparent',
+    },
     row: { ...ROW_BASE, height: layout.appBarHeight },
     /** 矮窗档：只换高度，内容线与排布不变 */
     rowCompact: { ...ROW_BASE, height: layout.appBarCompactHeight },
@@ -232,6 +255,13 @@ const styles = StyleSheet.create({
     title: {
         /** 接在 leading 槽(44)之后固定留白，标题起点 = ROW_INSET + hitTarget + lg */
         marginLeft: space.lg,
+    },
+    /** 大标题贴内容线起排，字重与字号自己立住层级，不再额外缩进 */
+    titleLarge: {
+        marginLeft: 0,
+    },
+    rowLarge: {
+        height: layout.appBarHeight + space.sm,
     },
     textAction: {
         minWidth: layout.hitTarget,

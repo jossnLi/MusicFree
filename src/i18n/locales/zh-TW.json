@@ -638,6 +638,7 @@
         "toastUncaught": "出錯了，可在「關於 → 錯誤日誌」查看詳情"
     },
     "home": {
+        "library": "音樂庫",
         "searchPrompt": "搜尋音樂",
         "playlists": {
             "local": "我的",

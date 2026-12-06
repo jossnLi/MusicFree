@@ -14,46 +14,51 @@ import {
     useStarredPlaylists,
 } from '@/core/playlist';
 import { layout, space } from '@/design';
-import { isCompactHeight } from '@/hooks/useCompactHeight';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
+import { isFiniteNumber } from '@/utils/guards';
 import { mediaKey } from '@/utils/media';
-import { LocalPlaylistRow } from '@/widgets/LocalPlaylistRow';
-import { MediaRow } from '@/widgets/MediaRow';
+import { firstNonBlank } from '@/utils/text';
 import { MusicBar } from '@/widgets/MusicBar';
 import { showTextPromptPanel } from '@/widgets/overlays/TextPromptPanel';
 
-import { HomeBottomInset } from './components/HomeBottomInset';
-import { HomeEntries } from './components/HomeEntries';
+import { AmbientGlow } from './components/AmbientGlow';
+import { ContinueCard } from './components/ContinueCard';
+import { PlaylistCard } from './components/PlaylistCard';
 import { PlaylistTabs, type PlaylistTab } from './components/PlaylistTabs';
-import { SearchEntry } from './components/SearchEntry';
 
 import type { LocalPlaylist, StarredPlaylist } from '@/core/playlist';
 
-/**
- * 歌单区的行数据：本地歌单与收藏歌单用不同的行渲染（后者是插件媒体、带来源 Tag 与更全的副标题），
- * 故按 tab 分派成判别联合，仍喂给同一个 FlashList
- */
-type PlaylistRowItem =
-    | {
-          kind: 'local';
-          key: string;
-          item: LocalPlaylist;
-          onPress: () => void;
-      }
-    | {
-          kind: 'starred';
-          key: string;
-          item: StarredPlaylist;
-          onPress: () => void;
-      };
+/** 网格列数：手机上恒 2 列，封面刚好能一眼认出来 */
+const COLUMNS = 2;
+/** 列间距（dp） */
+const COLUMN_GAP = space.md;
 
 /**
- * 首页：AppBar（菜单 + 只读搜索入口）+ 单个 FlashList（入口网格 + 歌单 Tab 作 header、歌单行虚拟化）+ 底部 MusicBar
- * 首页是资料库页而非内容流：header 只有入口与 Tab，不订阅任何会变的数据，高度稳定
- * 宽屏下 header 与行都限宽 listContentMaxWidth 居中（同 MediaList），手机上不多包一层；
- * 矮窗（手机横屏）也不包——网格铺满 780dp 后四张入口卡由 2 × 2 收成一行，直接省下一整行
- * 抽屉在 app/navigation/HomeDrawer 外包（仅 Home 有抽屉）
+ * 一行网格：本地歌单与收藏歌单用不同的取数（后者是插件媒体、字段更松），故按 tab 分成两类行
+ * 一行里至多 2 张卡，末行只有一张时右侧留空（定宽而非撑满，半行是网格的诚实状态）
+ */
+type GridRow =
+    | { kind: 'local'; key: string; cards: LocalPlaylist[] }
+    | { kind: 'starred'; key: string; cards: StarredPlaylist[] };
+
+/** 把一维列表按列数切成行 */
+function chunkRows<T>(items: readonly T[]): T[][] {
+    const rows: T[][] = [];
+    for (let i = 0; i < items.length; i += COLUMNS) {
+        rows.push(items.slice(i, i + COLUMNS));
+    }
+    return rows;
+}
+
+/**
+ * 首页：环境光 + 大标题 + 继续收听 + 入口轨道 + 歌单封面网格 + 浮起的迷你播放条
+ *
+ * 首屏的叙事从「工具」改成「内容」：标题退成一句话，紧接着是最近在听的那张封面，
+ * 之后才是一排入口与封面网格——封面永远是主角，入口只负责指向。
+ * 单个 FlashList 承载网格，header 只订阅当前 tab 与歌单数据，高度稳定；
+ * 宽屏下 header 与网格都限宽 listContentMaxWidth 居中，与其余媒体列表同一条内容列。
+ * 抽屉在 app/navigation/HomeDrawer 外包（仅 Home 有抽屉）。
  */
 export default function HomeScreen() {
     const t = useT();
@@ -61,57 +66,102 @@ export default function HomeScreen() {
     const [tab, setTab] = useState<PlaylistTab>('local');
     const local = useLocalPlaylists();
     const starred = useStarredPlaylists();
-    const { width, height } = useWindowDimensions();
-    // 只在真的过宽时才包一层：手机上恒等于原来的结构。
-    // 矮窗（手机横屏）例外——那里宽度是唯一的余量，限宽换来的留白反而让入口网格多占一行
-    const constrain =
-        width > layout.listContentMaxWidth && !isCompactHeight(height);
+    const { width } = useWindowDimensions();
+    // 卡片宽度按限宽后的内容列算：宽屏上与列表行同列，手机上就是整宽减两侧内容线
+    const contentWidth =
+        Math.min(width, layout.listContentMaxWidth) - layout.screenGutter * 2;
+    const cardWidth = Math.floor(
+        (contentWidth - COLUMN_GAP * (COLUMNS - 1)) / COLUMNS,
+    );
 
-    // 不 memo：行只携带 core 对象与导航回调，文案由行组件各自经 useT 订阅、切语言自行重渲；
-    // 本页自身也订阅 useT，故 tab / 歌单 / 语言变化时重渲，就地映射即按需重算
-    const rows: PlaylistRowItem[] =
+    const rows: GridRow[] =
         tab === 'local'
-            ? local.map(p => ({
+            ? chunkRows(local).map((cards, index) => ({
                   kind: 'local' as const,
-                  key: p.id,
-                  item: p,
-                  onPress: () =>
-                      navigation.navigate('PlaylistDetail', { id: p.id }),
+                  key: `local-${index}`,
+                  cards,
               }))
-            : starred.map(p => ({
+            : chunkRows(starred).map((cards, index) => ({
                   kind: 'starred' as const,
-                  key: mediaKey(p),
-                  item: p,
-                  // 收藏（远程）歌单 → 插件详情页：DTO 存 stash、只传 ticket（同搜索结果入口）
-                  onPress: () => {
-                      const ticket = stash(p);
-                      navigation.navigate('PluginPlaylistDetail', { ticket });
-                  },
+                  key: `starred-${index}`,
+                  cards,
               }));
 
     const renderItem = useCallback(
-        ({ item }: { item: PlaylistRowItem }) => {
-            const row =
-                item.kind === 'starred' ? (
-                    <MediaRow
-                        type="playlist"
-                        item={item.item}
-                        onPress={item.onPress}
-                    />
-                ) : (
-                    <LocalPlaylistRow item={item.item} onPress={item.onPress} />
-                );
-            return constrain ? (
-                <View style={styles.constrained}>{row}</View>
-            ) : (
-                row
-            );
-        },
-        [constrain],
+        ({ item }: { item: GridRow }) => (
+            <View
+                style={[styles.row, { maxWidth: layout.listContentMaxWidth }]}
+            >
+                {item.kind === 'local'
+                    ? item.cards.map(card => {
+                          // favorite 的 title 存空、由 UI 按 kind 本地化
+                          const isFavorite = card.kind === 'favorite';
+                          return (
+                              <PlaylistCard
+                                  key={card.id}
+                                  width={cardWidth}
+                                  title={
+                                      isFavorite
+                                          ? t('media.favoritePlaylist')
+                                          : card.title.trim() ||
+                                            t('media.unknownTitle')
+                                  }
+                                  subtitle={t('media.songCount', {
+                                      count: card.musicCount,
+                                  })}
+                                  artwork={firstNonBlank(card.artwork)}
+                                  fallbackIcon={
+                                      isFavorite ? 'heart' : 'list-music'
+                                  }
+                                  onPress={() =>
+                                      navigation.navigate('PlaylistDetail', {
+                                          id: card.id,
+                                      })
+                                  }
+                              />
+                          );
+                      })
+                    : item.cards.map(card => {
+                          const count = isFiniteNumber(card.worksNum)
+                              ? t('media.songCount', {
+                                    count: card.worksNum,
+                                })
+                              : undefined;
+                          return (
+                              <PlaylistCard
+                                  key={mediaKey(card)}
+                                  width={cardWidth}
+                                  title={
+                                      firstNonBlank(card.title) ??
+                                      t('media.unknownTitle')
+                                  }
+                                  subtitle={
+                                      count ??
+                                      firstNonBlank(card.platform) ??
+                                      ''
+                                  }
+                                  artwork={firstNonBlank(
+                                      card.artwork,
+                                      card.coverImg,
+                                  )}
+                                  fallbackIcon="list-music"
+                                  // 收藏（远程）歌单 → 插件详情页：DTO 存 stash、只传 ticket
+                                  onPress={() => {
+                                      const ticket = stash(card);
+                                      navigation.navigate(
+                                          'PluginPlaylistDetail',
+                                          { ticket },
+                                      );
+                                  }}
+                              />
+                          );
+                      })}
+            </View>
+        ),
+        [cardWidth, navigation, t],
     );
 
     // 新建本地歌单：输入名 → createLocalPlaylist；成功切本地 tab 让新歌单（反应式出现）可见，失败留面板重试
-    // setTab 放创建成功分支内：即便提交中面板被取消/返回关掉，已成功的写入仍切过去；提交前取消则不切
     const createPlaylist = useCallback(() => {
         showTextPromptPanel<string>({
             title: t('home.playlists.createPlaylist'),
@@ -132,43 +182,56 @@ export default function HomeScreen() {
         });
     }, [t]);
 
-    // EntryCards 自己限宽居中（网格要按限宽后的实测宽算列数），Tab 行在这里包
-    const tabs = (
-        <PlaylistTabs tab={tab} onTab={setTab} onCreate={createPlaylist} />
-    );
-
     return (
         <Screen edges={[]}>
+            {/* 环境光：Screen 的第一个子节点，从状态栏后方一路铺下来，顶栏因此透明 */}
+            <AmbientGlow />
+            {/* 单行页头：大标题与导航动作同排，页面因此只剩一条顶栏、没有第二条横线 */}
             <AppBar
+                title={t('home.library')}
+                large
                 leading={{
                     icon: 'menu',
                     label: t('home.a11y.openDrawer'),
                     onPress: () =>
                         navigation.dispatch(DrawerActions.openDrawer()),
                 }}
-                center={
-                    <SearchEntry
-                        onPress={() => navigation.navigate('SearchPage')}
-                    />
-                }
+                actions={[
+                    {
+                        icon: 'search',
+                        label: t('home.searchPrompt'),
+                        onPress: () => navigation.navigate('SearchPage'),
+                    },
+                    {
+                        icon: 'plus',
+                        label: t('home.a11y.createPlaylist'),
+                        onPress: createPlaylist,
+                    },
+                ]}
+                style={styles.appBar}
             />
-            <View style={styles.list}>
+            <View style={styles.body}>
                 <FlashList
                     data={rows}
                     keyExtractor={row => row.key}
-                    // 两类行结构不同，分池回收避免切 tab 时复用到不匹配的行
+                    // 两类行取数字段不同，分池回收避免切 tab 时复用到不匹配的行
                     getItemType={row => row.kind}
                     renderItem={renderItem}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.content}
                     ListHeaderComponent={
                         <View style={styles.header}>
-                            <HomeEntries />
-                            {constrain ? (
-                                <View style={styles.constrained}>{tabs}</View>
-                            ) : (
-                                tabs
-                            )}
+                            <View style={styles.gutter}>
+                                <ContinueCard />
+                            </View>
+                            <PlaylistTabs
+                                tab={tab}
+                                onTab={setTab}
+                                counts={{
+                                    local: local.length,
+                                    starred: starred.length,
+                                }}
+                            />
                         </View>
                     }
                     ListEmptyComponent={
@@ -178,31 +241,43 @@ export default function HomeScreen() {
                             style={styles.empty}
                         />
                     }
-                    ListFooterComponent={<HomeBottomInset />}
                 />
             </View>
-            <MusicBar />
+            {/* 底部 8dp：上方的液态玻璃卡与下方的 tab 栏之间留一线，避免两层玻璃黏成一块 */}
+            <MusicBar floating bottomInset={space.sm} />
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    list: {
+    /** 顶栏透明：环境光从屏幕顶端铺下来，顶栏不能自己糊一层底把它截断 */
+    appBar: {
+        backgroundColor: 'transparent',
+        borderBottomWidth: 0,
+    },
+    body: {
         flex: 1,
     },
     content: {
-        paddingTop: space.md,
-        paddingBottom: space.xl,
+        paddingTop: space.sm,
+        /** 播放条是绝对浮在列表之上的，底部要留出它整条的高度，末行才不会被压在玻璃下面 */
+        paddingBottom: space['3xl'] * 2 + space.xl,
     },
     header: {
-        gap: space.xl,
-        paddingBottom: space.sm,
+        gap: space.lg,
+        paddingBottom: space.md,
+        paddingTop: space.xs,
     },
-    /** 宽屏下把行 / Tab 收窄居中；手机上这一层压根不会挂 */
-    constrained: {
+    gutter: {
+        paddingHorizontal: layout.screenGutter,
+    },
+    row: {
         width: '100%',
-        maxWidth: layout.listContentMaxWidth,
         alignSelf: 'center',
+        flexDirection: 'row',
+        gap: COLUMN_GAP,
+        paddingHorizontal: layout.screenGutter,
+        marginBottom: space.xl,
     },
     empty: {
         paddingVertical: space['3xl'],

@@ -23,6 +23,7 @@ import CircleXIcon from '@/assets/icons/circle-x.svg';
 import ClockIcon from '@/assets/icons/clock.svg';
 import CloudDownloadIcon from '@/assets/icons/cloud-download.svg';
 import CodeIcon from '@/assets/icons/code.svg';
+import CompassIcon from '@/assets/icons/compass.svg';
 import CopyIcon from '@/assets/icons/copy.svg';
 import CornerDownRightIcon from '@/assets/icons/corner-down-right.svg';
 import DatabaseIcon from '@/assets/icons/database.svg';
@@ -31,6 +32,7 @@ import DownloadIcon from '@/assets/icons/download.svg';
 import EllipsisVerticalIcon from '@/assets/icons/ellipsis-vertical.svg';
 import ExternalLinkIcon from '@/assets/icons/external-link.svg';
 import FlameIcon from '@/assets/icons/flame.svg';
+import FolderIcon from '@/assets/icons/folder.svg';
 import FolderOpenIcon from '@/assets/icons/folder-open.svg';
 import FolderPlusIcon from '@/assets/icons/folder-plus.svg';
 import GaugeIcon from '@/assets/icons/gauge.svg';
@@ -75,6 +77,8 @@ import ShuffleIcon from '@/assets/icons/shuffle.svg';
 import SkipBackIcon from '@/assets/icons/skip-back.svg';
 import SkipForwardIcon from '@/assets/icons/skip-forward.svg';
 import SlidersVerticalIcon from '@/assets/icons/sliders-vertical.svg';
+import SmartphoneIcon from '@/assets/icons/smartphone.svg';
+import SparklesIcon from '@/assets/icons/sparkles.svg';
 import SunIcon from '@/assets/icons/sun.svg';
 import SunMoonIcon from '@/assets/icons/sun-moon.svg';
 import Trash2Icon from '@/assets/icons/trash-2.svg';
@@ -106,6 +110,7 @@ export type IconName =
     | 'clock'
     | 'cloud-download'
     | 'code'
+    | 'compass'
     | 'copy'
     | 'corner-down-right'
     | 'database'
@@ -114,6 +119,7 @@ export type IconName =
     | 'ellipsis-vertical'
     | 'external-link'
     | 'flame'
+    | 'folder'
     | 'folder-open'
     | 'folder-plus'
     | 'gauge'
@@ -158,6 +164,8 @@ export type IconName =
     | 'skip-back'
     | 'skip-forward'
     | 'sliders-vertical'
+    | 'smartphone'
+    | 'sparkles'
     | 'sun'
     | 'sun-moon'
     | 'trash-2'
@@ -189,6 +197,7 @@ export const iconMap: Record<IconName, FC<SvgProps>> = {
     clock: ClockIcon,
     'cloud-download': CloudDownloadIcon,
     code: CodeIcon,
+    compass: CompassIcon,
     copy: CopyIcon,
     'corner-down-right': CornerDownRightIcon,
     database: DatabaseIcon,
@@ -197,6 +206,7 @@ export const iconMap: Record<IconName, FC<SvgProps>> = {
     'ellipsis-vertical': EllipsisVerticalIcon,
     'external-link': ExternalLinkIcon,
     flame: FlameIcon,
+    folder: FolderIcon,
     'folder-open': FolderOpenIcon,
     'folder-plus': FolderPlusIcon,
     gauge: GaugeIcon,
@@ -241,6 +251,8 @@ export const iconMap: Record<IconName, FC<SvgProps>> = {
     'skip-back': SkipBackIcon,
     'skip-forward': SkipForwardIcon,
     'sliders-vertical': SlidersVerticalIcon,
+    smartphone: SmartphoneIcon,
+    sparkles: SparklesIcon,
     sun: SunIcon,
     'sun-moon': SunMoonIcon,
     'trash-2': Trash2Icon,

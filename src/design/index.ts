@@ -41,6 +41,7 @@ export { space } from './tokens/space';
 export { radius } from './tokens/radius';
 export { borderWidth } from './tokens/borderWidth';
 export { iconSize } from './tokens/iconSize';
+export { iconStroke } from './tokens/iconStroke';
 export {
     fontSize,
     fontWeight,

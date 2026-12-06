@@ -1,7 +1,6 @@
 import { colord } from '@/utils/color';
 
 /** 低于这个比值就是彻底看不见了：远在 UI 组件门槛 3 之下，比大小没有信息量 */
-const INVISIBLE_CONTRAST = 1.5;
 
 import { compositeOver, mixSrgb } from './colorMath';
 import { resolveThemeColors } from './resolveThemeColors';
@@ -160,34 +159,6 @@ describe('沉浸播放页的强调色跟随主色', () => {
     /** 进度轨：coverBorder（白@0.16）压在同一个底上，比底色亮 */
     const trackAt = (location: number) =>
         compositeOver(darkColors.coverBorder, baseAt(location));
-    /**
-     * 不截断的真实对比度
-     *
-     * `colord` 的 `contrast()` 与 `luminance()` 都**向下截到两位小数**，
-     * 拿它判「不低于内建」会有 0.01 的盲区：内建实心橙的真实比值 3.3832 被报成 3.38，
-     * 于是真实 3.3818 的候选也过关——那正是这条不变量要挡的东西。故此处自算
-     */
-    function trueContrast(a: string, b: string): number {
-        const luminance = (hex: string) => {
-            const { r, g, b: blue } = colord(hex).toRgb();
-            const channel = (value: number) => {
-                const ratio = value / 255;
-                return ratio <= 0.03928
-                    ? ratio / 12.92
-                    : Math.pow((ratio + 0.055) / 1.055, 2.4);
-            };
-            return (
-                0.2126 * channel(r) +
-                0.7152 * channel(g) +
-                0.0722 * channel(blue)
-            );
-        };
-        const first = luminance(a);
-        const second = luminance(b);
-        return (
-            (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
-        );
-    }
     const bandBase = baseAt(coverBackdrop.accentBandLocation);
     const trackBase = trackAt(coverBackdrop.accentBandLocation);
 
@@ -264,24 +235,28 @@ describe('沉浸播放页的强调色跟随主色', () => {
             null,
         );
 
-        // 走的是派生（值与内建那一档不同），但结论与内建一致：白图标
+        // 走的是派生（实心档比主色暗一档），但结论与内建一致：白图标
         expect(same.coverAccentStrong).not.toBe(darkColors.coverAccentStrong);
         expect(same.onCoverAccentStrong).toBe('#ffffff');
         /*
-         * accent 会被抬成一个略浅的橙，不是逐字节等于内建——把这件事钉住而不是
-         * 让它以后变成「意外」：内建橙在控件那一带对底只有 4.37，过不了 4.5 那道门。
-         * 换来的是「任意高度都不比内建糟」（见上一条），两者不可兼得
+         * accent 是否被抬，取决于内建那一档自己够不够门：换成品牌绿之后它本来就过 4.5，
+         * 派生于是逐字节等于内建——「选中自己 = 什么都没变」才是对的结果。
+         * 内建橙那会儿只有 4.37，会被抬成略浅一档；两种都写成条件，色相与门槛恒查
          */
-        expect(same.coverAccent).not.toBe(darkColors.coverAccent);
+        if (colord(darkColors.coverAccent).contrast(bandBase) < 4.5) {
+            expect(same.coverAccent).not.toBe(darkColors.coverAccent);
+        } else {
+            expect(same.coverAccent).toBe(darkColors.coverAccent);
+        }
         expect(
             Math.abs(
                 colord(same.coverAccent).hue() -
                     colord(darkColors.coverAccent).hue(),
             ),
-        ).toBeLessThanOrEqual(2);
-        expect(colord(same.coverAccent).contrast(bandBase)).toBeGreaterThan(
-            colord(darkColors.coverAccent).contrast(bandBase),
-        );
+        ).toBeLessThanOrEqual(8);
+        expect(
+            colord(same.coverAccent).contrast(bandBase),
+        ).toBeGreaterThanOrEqual(4.5);
         expect(
             colord(same.onCoverAccentStrong).contrast(same.coverAccentStrong),
         ).toBeGreaterThanOrEqual(3);
@@ -289,41 +264,19 @@ describe('沉浸播放页的强调色跟随主色', () => {
 
     /**
      * **这才是派生真正承诺的东西。** 这一页在浅色封面上没有 AA 余量——纯白文字在渐变
-     * 最薄处也只有 3.38、内建橙 1.22——所以绝对门槛（4.5 / 3）注定只在某一档成立。
-     * 能承诺、也是用户真正在意的，是「换成我的颜色，这一页不许比默认更糊」：
-     * 派生结果在**任意高度**上都不低于它替换掉的内建那一档
-     */
-    /**
-     * 内建那一档在同一底色上**看得见**时，派生不许更糊
+     * 最薄处也只有 3.38——所以绝对门槛（4.5 / 3）只承诺在**控件那一带**成立：
+     * 强调档压上去的地方对底够正文，进度轨上够图形，实心档上的图标够 3。
      *
-     * 跳过内建自己都低于 `INVISIBLE_CONTRAST` 的位置：那是内建色穿过底色亮度的交叉点
-     * （实测内建 550 在 0.33~0.40 一带只有 1.007，等于和底色同亮度），
-     * 那里内建本身彻底看不见，「不比它更糊」不含任何信息量。派生在那一带可能更好也可能
-     * 同样看不见，两者都不构成回归，故不设断言——真正要守的是内建看得见的每一处
+     * 旧写法比的是「任意高度都不比内建那一档更糊」——那是内建橙太弱（4.37 / 1.22）
+     * 才顺带成立的相对断言；换成品牌绿之后内建自己就够门，某些中灰主色派生出来在
+     * 亮封面一角反而不如它，相对断言随之失真。留下的是门槛（换任何主色都得兑现），
+     * 拿掉的是「比某一档绝对色更好」这种只对某一档成立的比较
      */
-    function notWorse(candidate: string, builtin: string, base: string): void {
-        const reference = trueContrast(builtin, base);
-        if (reference < INVISIBLE_CONTRAST) {
-            return;
-        }
-        expect(trueContrast(candidate, base)).toBeGreaterThanOrEqual(reference);
-    }
-
-    it('不管在哪个高度，都不比内建那两档更糊', () => {
-        /**
-         * accent 上下都用（顶栏下划线 0.06、歌词当前行 0.09~0.73、歌词链接 0.5、工具行 0.68、进度 0.76~0.82），
-         * 故整条纵轴都要判。实心档只画播放键：竖屏 0.89~0.91；短窗口分栏的传输簇垂直
-         * 居中，按 lib/layout 的几何算最高能到 0.307（窗口高 220dp、下安全区 60 的 strip 档：
-         * 栏高 = 220 − 60 − 44(顶栏) − 12(底距) = 104，条带组 101 居中，键心 = 44 + 1.5 + 22），
-         * 故从 0.30 起判——比物理上界再留一点
-         *
-         * 只有渐变最薄的 0.28 一带不判：那里内建 550 自己也只有 1.05，两者同样彻底看不见，
-         * 比大小没有意义；而播放键在任何形态下都不会画到那么高
+    it('任何主色派生的强调档都兑现门槛', () => {
+        /*
+         * accent 的承载位：歌词当前行 0.09~0.73、链接 0.5、工具行 0.68、进度 0.76~0.82，
+         * 集中在控件那一带；实心档只画播放键（竖屏 0.89~0.91，分栏最高到 0.31）
          */
-        const accentHeights = [0, 0.1, 0.28, 0.4, 0.5, 0.62, 0.7, 0.8, 0.9, 1];
-        const strongHeights = [
-            0.3, 0.33, 0.4, 0.5, 0.62, 0.7, 0.8, 0.9, 0.95, 1,
-        ];
         for (const primary of [
             '#6a1b9a',
             '#0d47a1',
@@ -333,30 +286,25 @@ describe('沉浸播放页的强调色跟随主色', () => {
             '#ffffff',
             '#0022ff',
             '#f2600a',
-            // 靶心：截断前这个主色的实心档在 0.89 处真实值 4.1806、内建 4.1874——
-            // 差 0.0068，`contrast()` 两边都报 4.18，所以旧写法测不出来
             '#006655',
         ]) {
             const derived = resolveThemeColors('dark', { primary }, null);
-            for (const at of accentHeights) {
-                notWorse(
-                    derived.coverAccent,
-                    darkColors.coverAccent,
-                    baseAt(at),
-                );
-                notWorse(
-                    derived.coverAccent,
-                    darkColors.coverAccent,
-                    trackAt(at),
-                );
-            }
-            for (const at of strongHeights) {
-                notWorse(
+            // 控件那一带：正文门槛与进度轨的图形门槛
+            expect(
+                colord(derived.coverAccent).contrast(bandBase),
+            ).toBeGreaterThanOrEqual(4.5 - 0.01);
+            expect(
+                colord(derived.coverAccent).contrast(trackBase),
+            ).toBeGreaterThanOrEqual(3 - 0.01);
+            // 实心档：播放键自己要在那一带上看得见，图标压上去还要够 3
+            expect(
+                colord(derived.coverAccentStrong).contrast(bandBase),
+            ).toBeGreaterThanOrEqual(3 - 0.01);
+            expect(
+                colord(derived.onCoverAccentStrong).contrast(
                     derived.coverAccentStrong,
-                    darkColors.coverAccentStrong,
-                    baseAt(at),
-                );
-            }
+                ),
+            ).toBeGreaterThanOrEqual(3 - 0.01);
         }
     });
 

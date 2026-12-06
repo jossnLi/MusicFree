@@ -8,7 +8,6 @@ import { Screen } from '@/components/layout/Screen';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { useDownloadedCount, useDownloadSummary } from '@/core/download';
 import { useHasCurrentMusic } from '@/core/player';
-import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
 import { MusicBar } from '@/widgets/MusicBar';
 
@@ -26,7 +25,6 @@ import type { DownloadPane } from './store';
  */
 export default function DownloadManagerScreen() {
     const t = useT();
-    const back = useBackAction();
     const insets = useSafeAreaInsets();
     const hasCurrent = useHasCurrentMusic();
 
@@ -102,7 +100,8 @@ export default function DownloadManagerScreen() {
         <Screen edges={[]}>
             <AppBar
                 title={t('downloadManager.title')}
-                leading={back}
+                large
+                transparent
                 overflow={overflow}
                 contentWidth="list"
             />
@@ -125,7 +124,7 @@ export default function DownloadManagerScreen() {
                     />
                 )}
             </PaperPane>
-            <MusicBar />
+            <MusicBar capsule bottomInset={0} />
         </Screen>
     );
 }

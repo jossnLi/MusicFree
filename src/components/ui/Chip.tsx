@@ -66,8 +66,9 @@ export function Chip({
     const deactivate = useCallback(() => setInteracting(false), []);
     // 无 onPress = 纯状态指示 pill（如「当前项」）：不接受按压 / hover 反馈，仅受控 selected 高亮
     const interactive = onPress !== undefined;
-    // 受控选中或瞬时交互任一成立 → 主色软底高亮
-    const highlighted = selected || (interactive && interacting);
+    // 选中是实心墨黑药丸（与设计稿一致）；未选中是浮在页面上的白药丸 + 发丝边。
+    // hover / 按压只在未选中时压一档凹槽色，不把选中态挪走，避免点一下颜色跳两次
+    const highlighted = interactive && interacting;
     const handlePressIn = interactive
         ? () => {
               activate();
@@ -80,14 +81,27 @@ export function Chip({
               animatePressOut();
           }
         : undefined;
-    const backgroundColor = highlighted
-        ? colors.primarySoft
-        : colors.surfaceVariant;
+    const backgroundColorStyle = {
+        backgroundColor: selected
+            ? colors.text
+            : highlighted
+            ? colors.surfaceVariant
+            : colors.surface,
+    };
+    const borderStyle = {
+        borderColor: selected ? 'transparent' : colors.border,
+    };
 
     return (
         <Animated.View
             onLayout={onLayout}
-            style={[styles.root, { backgroundColor }, animatedStyle]}
+            style={[
+                styles.root,
+                styles.border,
+                borderStyle,
+                backgroundColorStyle,
+                animatedStyle,
+            ]}
         >
             <Pressable
                 onPress={onPress}
@@ -104,7 +118,7 @@ export function Chip({
                 <Text
                     size="sm"
                     weight={selected ? 'medium' : 'regular'}
-                    color={highlighted ? 'onPrimarySoft' : 'textSecondary'}
+                    color={selected ? 'background' : 'text'}
                     numberOfLines={1}
                 >
                     {label}
@@ -135,6 +149,9 @@ const styles = StyleSheet.create({
         alignSelf: 'flex-start',
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    border: {
+        borderWidth: StyleSheet.hairlineWidth * 2,
     },
     label: {
         flexShrink: 1,
