@@ -26,6 +26,7 @@ import { NowPlayingPanes } from './components/NowPlayingPanes';
 import { NowPlayingWide } from './components/NowPlayingWide';
 import { PlayControls } from './components/PlayControls';
 import { Progress } from './components/Progress';
+import { useCoverTone } from './hooks/useCoverTone';
 import {
     PLAYER_COMPACT_BOTTOM,
     playerColumnFor,
@@ -156,6 +157,8 @@ function NowPlayingPager({
     const insets = useSafeAreaInsets();
     const t = useT();
     const current = useCurrentMusic();
+    const artworkForTone = current?.artwork;
+    const coverTone = useCoverTone(artworkForTone);
 
     const pagerRef = useRef<PagerView>(null);
     // 原生当前页索引：仅当目标页与之不同才命令切页，免滑动落定后回补一次多余 setPage
@@ -198,6 +201,7 @@ function NowPlayingPager({
                 ]}
             >
                 <NowPlayingNav
+                    tone={coverTone}
                     mode={mode}
                     onModeChange={setMode}
                     compact={compact}

@@ -16,7 +16,7 @@ import { useT } from '@/i18n';
 import { PLAYER_COMPACT_NAV_HEIGHT, PLAYER_NAV_HEIGHT } from '../lib/layout';
 import { type NowPlayingMode } from '../lib/mode';
 
-import { NOW_PLAYING_MORE_BUTTON } from './NowPlayingToolsMenu';
+import { NowPlayingToolsMenu } from './NowPlayingToolsMenu';
 
 interface NowPlayingNavProps {
     /** 当前视图模式（页面持有） */
@@ -39,6 +39,8 @@ interface NowPlayingNavProps {
     middle?: ReactNode;
     /** 中段文案：当前曲来自哪张专辑 / 哪个音源（设计稿 73 的「来自 深夜写代码」） */
     sourceLabel?: string;
+    /** 封面顶部明暗：亮底走深字，暗底走白字 */
+    tone?: 'light' | 'dark';
 }
 
 /**
@@ -51,10 +53,11 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
     showModeSwitch = true,
     rowStyle,
     compact = false,
-    trailing = NOW_PLAYING_MORE_BUTTON,
+    trailing,
     leading,
     middle,
     sourceLabel,
+    tone = 'light',
 }: NowPlayingNavProps) {
     const navigation = useNavigation();
     const t = useT();
@@ -66,11 +69,14 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
         ? [styles.nav, rowStyle]
         : styles.nav;
     const nextMode = mode === 'cover' ? 'lyric' : 'cover';
+    // 暗封面顶上要白字：token 里 surface 就是恒白，比手写 #fff 更守规矩
+    const fg = tone === 'dark' ? 'surface' : 'text';
+    const fgSoft = tone === 'dark' ? 'surface' : 'textSecondary';
     return (
         <View style={navStyle}>
             <IconButton
                 icon="chevron-down"
-                tone="text"
+                tone={fg}
                 accessibilityLabel={t('common.back')}
                 onPress={() => navigation.goBack()}
             />
@@ -91,7 +97,7 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
                 >
                     <Text
                         size="sm"
-                        color="textSecondary"
+                        color={fgSoft}
                         numberOfLines={1}
                         style={styles.sourceLabel}
                     >
@@ -103,7 +109,7 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
             ) : (
                 <View style={styles.middle}>{middle}</View>
             )}
-            {trailing}
+            {trailing ?? <NowPlayingToolsMenu variant="more" tone={tone} />}
         </View>
     );
 });

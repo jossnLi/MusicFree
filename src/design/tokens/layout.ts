@@ -74,8 +74,9 @@ export const layout = {
     /** 媒体行封面缩略图边长（dp）：MediaRow 方 / 圆封面 */
     mediaThumbnail: 44,
     /**
-     * 迷你播放条（MusicBar）内容高度（dp，不含底部安全区）
-     * 只有 MusicBar 自己消费：它是常规流内元素、自带 paddingBottom: insets.bottom，页面不按这个数垫底距
+     * 迷你播放条（MusicBar）胶囊卡的内容高度（dp，不含底部让位）
+     * 卡片不给上下内距，这就是整张卡的高度；页面垫底不直接读它，走 MusicBar 的
+     * useTabPageBottomInset——那里才知道底下还压着多高的 tab 栏
      */
     miniPlayerHeight: 64,
     /**

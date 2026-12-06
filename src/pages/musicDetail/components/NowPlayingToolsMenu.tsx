@@ -44,27 +44,18 @@ import type { ActionSheetItem } from '@/widgets/overlays/ActionSheetPanel';
  */
 export const NOW_PLAYING_TOOLS_MENU = <NowPlayingToolsMenuElement />;
 
-/**
- * 只有「更多」一键的版本：竖屏全文版把收藏放进了大封面下的动作行，
- * 顶栏再放一个心形就是同一个动作出现两次，故这里只留 ⋮
- */
-export const NOW_PLAYING_MORE_BUTTON = (
-    <NowPlayingToolsMenuElement variant="more" />
-);
-
-function NowPlayingToolsMenuElement({
-    variant,
-}: {
-    variant?: 'pair' | 'more';
-}) {
-    return <NowPlayingToolsMenu variant={variant} />;
+function NowPlayingToolsMenuElement() {
+    return <NowPlayingToolsMenu />;
 }
 
 export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase({
     variant = 'pair',
+    tone = 'light',
 }: {
     /** pair = 收藏 + 更多（短窗口）；more = 只有更多（竖屏） */
     variant?: 'pair' | 'more';
+    /** 顶栏底下是亮封面还是暗封面：暗底把图标翻成白色 */
+    tone?: 'light' | 'dark';
 }) {
     const t = useT();
     const navigation = useNavigation();
@@ -244,7 +235,13 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase({
             {variant === 'pair' ? (
                 <IconButton
                     icon={isFavorited ? 'heart-filled' : 'heart'}
-                    tone={isFavorited ? 'primary' : 'text'}
+                    tone={
+                        isFavorited
+                            ? 'primary'
+                            : tone === 'dark'
+                            ? 'surface'
+                            : 'text'
+                    }
                     checked={isFavorited}
                     accessibilityLabel={t('musicDetail.tools.favorite')}
                     onPress={toggleFavorite}
@@ -253,7 +250,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase({
             {/* 不加 edgeAlign：顶栏容器已按贴边图标收过内距，两处补偿会叠成 8dp 越界 */}
             <IconButton
                 icon="ellipsis-vertical"
-                tone="text"
+                tone={tone === 'dark' ? 'surface' : 'text'}
                 accessibilityLabel={t('common.more')}
                 onPress={openMenu}
             />
