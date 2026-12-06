@@ -38,7 +38,8 @@ import SettingsScreen from '@/pages/settings';
 import ThemeEditorScreen from '@/pages/themeEditor';
 import TopListDetailScreen from '@/pages/topListDetail';
 
-import { HomeDrawer } from './HomeDrawer';
+import { MainTabs } from './MainTabs';
+import { withMiniPlayer } from './MiniPlayerScreenLayout';
 
 import type { DevStackParamList } from './routes';
 
@@ -49,6 +50,8 @@ const Stack = createNativeStackNavigator<DevStackParamList>();
 export function RootNavigator() {
     return (
         <Stack.Navigator
+            // 每个栈页底部都挂一条与 tab 页同款的迷你播放条（Home / 播放页除外）
+            screenLayout={withMiniPlayer}
             screenOptions={{
                 headerShown: false,
                 animation: 'slide_from_right',
@@ -59,8 +62,8 @@ export function RootNavigator() {
                 freezeOnBlur: true,
             }}
         >
-            {/* Home = 抽屉包住整个 tab 壳：抽屉面板要能压住底部 tab 栏（见 HomeDrawer） */}
-            <Stack.Screen name="Home" component={HomeDrawer} />
+            {/* Home = 整个 tab 壳；设置页是它上面的栈页，抽屉已并入设置（见 pages/settings） */}
+            <Stack.Screen name="Home" component={MainTabs} />
             <Stack.Screen name="SearchPage" component={SearchPageScreen} />
             <Stack.Screen name="History" component={HistoryScreen} />
             <Stack.Screen

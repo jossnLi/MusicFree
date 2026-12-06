@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     bottom: {
         paddingHorizontal: space.xl,
         paddingBottom: space.xl,
-        gap: space.md,
+        gap: space.lg,
     },
     bottomCompact: {
         paddingHorizontal: layout.screenGutter,

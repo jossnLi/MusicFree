@@ -1,12 +1,12 @@
 /**
- * 导航清场只认焦点变化：后台移除失焦路由（编辑页保存后自行离栈）不清前台面板；切屏、抽屉开合照常清场
- * 栈与抽屉状态的变迁都交给真实 StackRouter / DrawerRouter 计算，清场走真实 overlay 栈
+ * 导航清场只认焦点变化：后台移除失焦路由（编辑页保存后自行离栈）不清前台面板；切屏、切 tab 照常清场
+ * 栈与 tab 状态的变迁都交给真实 StackRouter / TabRouter 计算，清场走真实 overlay 栈
  */
 import {
-    DrawerActions,
-    DrawerRouter,
     StackActions,
     StackRouter,
+    TabActions,
+    TabRouter,
 } from '@react-navigation/routers';
 
 import { closeBlockingOverlays, definePanel } from '@/components/overlay';
@@ -14,9 +14,9 @@ import { closeBlockingOverlays, definePanel } from '@/components/overlay';
 import { createFocusChangeFilter } from './focusChange';
 
 import type {
-    DrawerNavigationState,
     ParamListBase,
     StackNavigationState,
+    TabNavigationState,
 } from '@react-navigation/routers';
 
 type RootState = StackNavigationState<ParamListBase>;
@@ -27,21 +27,21 @@ jest.mock('@/components/overlay/OverlayHost', () => ({
 }));
 
 const stackRouter = StackRouter({});
-const drawerRouter = DrawerRouter({});
+const tabRouter = TabRouter({});
 const rootNames = ['Home', 'Detail', 'EditLyric', 'MusicDetail'];
 const stackOptions = {
     routeNames: rootNames,
     routeParamList: {},
     routeGetIdList: {},
 };
-const drawerOptions = {
-    routeNames: ['HomeContent'],
+const tabOptions = {
+    routeNames: ['HomeTab', 'LocalMusicTab'],
     routeParamList: {},
     routeGetIdList: {},
 };
 
-function drawerState(): DrawerNavigationState<ParamListBase> {
-    return drawerRouter.getInitialState(drawerOptions);
+function tabState(): TabNavigationState<ParamListBase> {
+    return tabRouter.getInitialState(tabOptions);
 }
 
 /** 首页 → 详情 → 编辑歌词 → 正在播放：编辑页失焦、正在播放在前台 */
@@ -54,7 +54,7 @@ function rootState(): RootState {
         routeNames: rootNames,
         preloadedRoutes: [],
         routes: [
-            { key: 'home', name: 'Home', state: drawerState() },
+            { key: 'home', name: 'Home', state: tabState() },
             { key: 'detail', name: 'Detail' },
             { key: 'edit', name: 'EditLyric' },
             { key: 'play', name: 'MusicDetail' },
@@ -120,7 +120,7 @@ it('切屏（返回上一页）照常清场', async () => {
     expect(await settled(panel)).toBe(true);
 });
 
-it('抽屉开合照常清场', () => {
+it('同层内嵌导航换页（切 tab）照常清场', () => {
     const closed = {
         ...rootState(),
         index: 0,
@@ -129,19 +129,18 @@ it('抽屉开合照常清场', () => {
     const onFocusChange = jest.fn();
     const filter = createFocusChangeFilter(onFocusChange);
     filter.sync(closed);
-    const drawer = closed.routes[0]!
-        .state as DrawerNavigationState<ParamListBase>;
-    const opened = drawerRouter.getStateForAction(
-        drawer,
-        DrawerActions.openDrawer(),
-        drawerOptions,
-    ) as DrawerNavigationState<ParamListBase>;
+    const tabs = closed.routes[0]!.state as TabNavigationState<ParamListBase>;
+    const switched = tabRouter.getStateForAction(
+        tabs,
+        TabActions.jumpTo('LocalMusicTab'),
+        tabOptions,
+    ) as TabNavigationState<ParamListBase>;
     filter.onStateChange({
         ...closed,
-        routes: [{ ...closed.routes[0]!, state: opened }],
+        routes: [{ ...closed.routes[0]!, state: switched }],
     });
     expect(onFocusChange).toHaveBeenCalledTimes(1);
-    // 再收起也算一次
+    // 切回原 tab 也算一次
     filter.onStateChange(closed);
     expect(onFocusChange).toHaveBeenCalledTimes(2);
 });

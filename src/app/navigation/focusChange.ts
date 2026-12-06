@@ -6,8 +6,8 @@ type AnyNavigationState =
     | undefined;
 
 /**
- * 焦点签名：从根沿焦点路由逐层往下的 route key 链，抽屉层再带上开合态
- * 只移除 / 改动非焦点路由（如后台把失焦的编辑页移出栈）时签名不变；切屏、抽屉开合时签名变化
+ * 焦点签名：从根沿焦点路由逐层往下的 route key 链
+ * 只移除 / 改动非焦点路由（如后台把失焦的编辑页移出栈）时签名不变；切屏、切 tab 时签名变化
  */
 function focusSignature(state: AnyNavigationState): string {
     const parts: string[] = [];
@@ -18,26 +18,14 @@ function focusSignature(state: AnyNavigationState): string {
         if (!route) {
             break;
         }
-        const drawerOpen =
-            node.type === 'drawer' &&
-            (node.history ?? []).some(
-                entry =>
-                    typeof entry === 'object' &&
-                    entry !== null &&
-                    'type' in entry &&
-                    entry.type === 'drawer' &&
-                    'status' in entry &&
-                    entry.status === 'open',
-            );
-        const id = route.key ?? route.name;
-        parts.push(drawerOpen ? `${id}+drawer` : id);
+        parts.push(route.key ?? route.name);
         node = route.state;
     }
     return parts.join('/');
 }
 
 /**
- * 导航状态变化过滤器：只有焦点签名变了才回调（切屏 / 抽屉开合）
+ * 导航状态变化过滤器：只有焦点签名变了才回调（切屏 / 切 tab）
  * 先用 sync 记下就绪时的初始状态；未同步过时首次变化一律视为焦点变化
  * 同 key 换 params（如栈顶已是正在播放页时再 navigate 过去）不算焦点变化：外部入口换歌须自行清场
  */

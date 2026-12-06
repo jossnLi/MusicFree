@@ -1,4 +1,4 @@
-import { DrawerActions, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -60,7 +60,7 @@ function chunkRows<T>(items: readonly T[]): T[][] {
  * 之后才是一排入口与封面网格——封面永远是主角，入口只负责指向。
  * 单个 FlashList 承载网格，header 只订阅当前 tab 与歌单数据，高度稳定；
  * 宽屏下 header 与网格都限宽 listContentMaxWidth 居中，与其余媒体列表同一条内容列。
- * 抽屉在 app/navigation/HomeDrawer 外整个 tab 壳上包了一层（见那里的说明）。
+ * 左上角齿轮进设置：原抽屉里的入口（插件、外观、备份、关于…）已全部并进设置页。
  */
 export default function HomeScreen() {
     const t = useT();
@@ -194,10 +194,9 @@ export default function HomeScreen() {
                 title={t('home.library')}
                 large
                 leading={{
-                    icon: 'menu',
-                    label: t('home.a11y.openDrawer'),
-                    onPress: () =>
-                        navigation.dispatch(DrawerActions.openDrawer()),
+                    icon: 'settings',
+                    label: t('settings.title'),
+                    onPress: () => navigation.navigate('Settings'),
                 }}
                 actions={[
                     {

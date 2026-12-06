@@ -165,7 +165,7 @@ export const PlayControls = memo(function PlayControlsBase({
             {tight ? null : (
                 <IconButton
                     icon={REPEAT_ICON[repeatMode]}
-                    size="lg"
+                    size="md"
                     tone="textSecondary"
                     edgeAlign="start"
                     accessibilityLabel={t(
@@ -176,7 +176,7 @@ export const PlayControls = memo(function PlayControlsBase({
             )}
             <IconButton
                 icon="skip-back"
-                size="lg"
+                size="xl"
                 tone="text"
                 edgeAlign={tight ? 'start' : undefined}
                 accessibilityLabel={t('musicDetail.a11y.previous')}
@@ -201,14 +201,14 @@ export const PlayControls = memo(function PlayControlsBase({
             />
             <IconButton
                 icon="skip-forward"
-                size="lg"
+                size="xl"
                 tone="text"
                 accessibilityLabel={t('musicDetail.a11y.next')}
                 onPress={() => player.skipToNext().catch(() => {})}
             />
             <IconButton
                 icon="list-music"
-                size="lg"
+                size="md"
                 tone="textSecondary"
                 edgeAlign="end"
                 accessibilityLabel={t('musicDetail.a11y.queue')}
