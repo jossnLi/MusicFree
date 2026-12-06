@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { memo, useCallback, useLayoutEffect, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { MediaList } from '@/components/ui/MediaList';
 import { Text } from '@/components/ui/Text';
@@ -15,6 +15,8 @@ import { MusicRow } from '@/widgets/MusicRow';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 
 import { useSearchResults } from '../hooks/useSearchResults';
+
+import { PlaylistResultCard } from './PlaylistResultCard';
 
 import type { SearchType } from '../lib/searchTypes';
 import type { Plugin } from '@/core/plugin';
@@ -135,8 +137,7 @@ export const SearchResults = memo(function SearchResultsView({
                     );
                 case 'playlist':
                     return (
-                        <MediaRow
-                            type="playlist"
+                        <PlaylistResultCard
                             item={item as PlaylistItemBase}
                             onPress={() =>
                                 openPlaylist(item as PlaylistItemBase)
@@ -153,10 +154,23 @@ export const SearchResults = memo(function SearchResultsView({
         fetchNextPage({ cancelRefetch: false }).catch(() => {});
     }, [fetchNextPage]);
 
+    // 歌单走双列封面网格：封面是主要信息，一行一条读不出内容
+    const isGrid = type === 'playlist';
+
     return (
         <MediaList
             data={items}
-            renderItem={renderItem}
+            numColumns={isGrid ? 2 : 1}
+            contentContainerStyle={isGrid ? styles.grid : undefined}
+            renderItem={
+                isGrid
+                    ? info => (
+                          <View style={styles.gridCell}>
+                              {renderItem(info)}
+                          </View>
+                      )
+                    : renderItem
+            }
             keyExtractor={mediaKey}
             isLoading={isLoading}
             isRefreshing={isRefetching}
@@ -168,7 +182,11 @@ export const SearchResults = memo(function SearchResultsView({
             onRetryNextPage={loadMore}
             ListHeaderComponent={
                 items.length > 0 ? (
-                    <Text size="sm" color="textSecondary" style={styles.count}>
+                    <Text
+                        size="sm"
+                        color="textSecondary"
+                        style={[styles.count, isGrid ? styles.countGrid : null]}
+                    >
                         {t('search.resultCount', { count: items.length })}
                     </Text>
                 ) : null
@@ -194,5 +212,16 @@ const styles = StyleSheet.create({
         paddingHorizontal: layout.screenGutter,
         paddingTop: space.xs,
         paddingBottom: space.sm,
+    },
+    /** 网格容器只补一半沟槽：卡自己再补一半，两列之间与两侧才落到 16 */
+    grid: {
+        paddingHorizontal: space.sm,
+    },
+    gridCell: {
+        paddingHorizontal: space.sm,
+        paddingBottom: space.lg,
+    },
+    countGrid: {
+        paddingHorizontal: space.sm,
     },
 });

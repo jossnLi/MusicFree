@@ -11,7 +11,6 @@ import { TabView } from 'react-native-tab-view';
 
 import { ChipRow } from '@/components/ui/ChipRow';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
-import { SearchTypeTabs } from './SearchTypeTabs';
 import { useSearchablePlugins } from '@/core/plugin';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
@@ -19,10 +18,11 @@ import { useT } from '@/i18n';
 import { SEARCH_TYPES } from '../lib/searchTypes';
 
 import { SearchResults } from './SearchResults';
+import { SearchTypeTabs } from './SearchTypeTabs';
 import { SourceDirectory } from './SourceDirectory';
 
-import type { SearchType } from '../lib/searchTypes';
 import type { SearchTypeTabItem } from './SearchTypeTabs';
+import type { SearchType } from '../lib/searchTypes';
 import type {
     NavigationState,
     SceneRendererProps,

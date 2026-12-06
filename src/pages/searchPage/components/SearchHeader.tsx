@@ -1,24 +1,24 @@
 /**
- * 搜索页页头：返回键 + 悬浮搜索框 + 主色提交钮，单行排布
+ * 搜索页页头：返回键 + 圆角搜索框（单行）
  *
- * 不套 AppBar：这里要的是"输入框被抬成一枚独立白面"，而 AppBar 的输入框是嵌在页头里的。
- * 结构上与 AppBar 对齐（吸顶部安全区、返回键 44 命中区、水平留白落在 16 的内容线上），
- * 去掉了大标题——搜索页的标题就是输入框本身，多一行字只是把首屏内容往下推。
+ * 不套 AppBar：输入框在这里不是页头的一个槽，而是一枚独立的圆角面，
+ * 需要自己定形状（全圆角 + 灰底）与高度；其余几何与 AppBar 一致
+ * （吸顶部安全区、返回键 44 命中区、内容线落在 16）。
+ * 不设提交按钮——回车即搜，结果随类型 Tab 切，页头只负责输入。
  */
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
-import { Text } from '@/components/ui/Text';
-import { elevation, radius, space, useColors } from '@/design';
+import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 
 interface SearchHeaderProps {
     value: string;
     onChangeText: (text: string) => void;
-    /** 提交搜索（按钮 / 键盘回车 / 历史项都走这一条） */
+    /** 提交搜索（键盘回车 / 历史项都走这一条） */
     onSubmit: () => void;
     onBackPress: () => void;
     /** 点输入框（结果态里回到编辑态） */
@@ -26,9 +26,6 @@ interface SearchHeaderProps {
     /** 点清除（回到编辑态） */
     onClear: () => void;
 }
-
-/** 输入行高度：与按钮同高，两者并排才像一条控件 */
-const FIELD_HEIGHT = 48;
 
 export function SearchHeader({
     value,
@@ -41,17 +38,16 @@ export function SearchHeader({
     const t = useT();
     const colors = useColors();
     const insets = useSafeAreaInsets();
-    const canSubmit = value.trim().length > 0;
 
     const handleSubmit = useCallback(() => {
-        if (canSubmit) {
+        if (value.trim().length > 0) {
             onSubmit();
         }
-    }, [canSubmit, onSubmit]);
+    }, [value, onSubmit]);
 
     return (
         <View style={[styles.root, { paddingTop: insets.top }]}>
-            <View style={styles.fieldRow}>
+            <View style={styles.row}>
                 <IconButton
                     icon="chevron-left"
                     accessibilityLabel={t('common.back')}
@@ -62,7 +58,7 @@ export function SearchHeader({
                     onChangeText={onChangeText}
                     onFocus={onFocus}
                     onClear={onClear}
-                    size="lg"
+                    size="md"
                     leadingIcon="search"
                     clearable
                     autoFocus
@@ -70,31 +66,14 @@ export function SearchHeader({
                     onSubmitEditing={handleSubmit}
                     placeholder={t('search.prompt')}
                     accessibilityLabel={t('search.a11y.searchField')}
-                    style={[styles.field, { backgroundColor: colors.surface }]}
-                />
-                <Pressable
-                    onPress={handleSubmit}
-                    disabled={!canSubmit}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common.search')}
-                    accessibilityState={{ disabled: !canSubmit }}
                     style={[
-                        styles.submit,
+                        styles.field,
                         {
-                            backgroundColor: canSubmit
-                                ? colors.primary
-                                : colors.surfaceVariant,
+                            backgroundColor: colors.surfaceVariant,
+                            borderColor: colors.surfaceVariant,
                         },
                     ]}
-                >
-                    <Text
-                        size="md"
-                        weight="medium"
-                        color={canSubmit ? 'onPrimary' : 'textDisabled'}
-                    >
-                        {t('common.search')}
-                    </Text>
-                </Pressable>
+                />
             </View>
         </View>
     );
@@ -104,27 +83,18 @@ const styles = StyleSheet.create({
     root: {
         flexShrink: 0,
     },
-    /** 单行页头：返回键 + 输入框 + 提交钮并排；水平内距收窄，让返回键图标落在 16 的内容线上 */
-    fieldRow: {
+    /** 单行页头：返回键 + 输入框；右端留 12，输入框右缘与内容线对齐 */
+    row: {
+        height: layout.appBarHeight,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
-        paddingHorizontal: space.xs,
-        paddingTop: space.sm,
-        paddingBottom: space.md,
+        paddingLeft: space.xs,
+        paddingRight: space.md,
     },
-    /** 输入框抬成一枚白面：圆角升到 xl、底色换 surface，边框仍由 Input 自己管聚焦态 */
+    /** 输入框：全圆角、灰底、无描边（聚焦仍由 Input 自己染边） */
     field: {
         flex: 1,
-        minHeight: FIELD_HEIGHT,
-        borderRadius: radius.xl,
-        ...elevation.sm,
-    },
-    submit: {
-        height: FIELD_HEIGHT,
-        paddingHorizontal: space.xl,
-        borderRadius: radius.xl,
-        alignItems: 'center',
-        justifyContent: 'center',
+        borderRadius: radius.full,
     },
 });

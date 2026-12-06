@@ -8,6 +8,7 @@ import { Keyboard } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
 import { useBackAction } from '@/hooks/useBackAction';
+import { MusicBar } from '@/widgets/MusicBar';
 
 import { SearchHeader } from './components/SearchHeader';
 import { SearchLanding } from './components/SearchLanding';
@@ -48,7 +49,7 @@ export default function SearchPage() {
     );
 
     return (
-        <Screen edges={['bottom']}>
+        <Screen edges={[]}>
             <SearchHeader
                 value={draftQuery}
                 onChangeText={setDraftQuery}
@@ -62,6 +63,8 @@ export default function SearchPage() {
             ) : (
                 <SearchResultsPane query={submittedQuery} />
             )}
+            {/* 栈页不挂 tabbar，播放条以胶囊形态留在布局里，自己承接底部安全区 */}
+            <MusicBar capsule />
         </Screen>
     );
 }

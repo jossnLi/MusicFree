@@ -626,6 +626,12 @@
     },
     "search": {
         "prompt": "Search songs, artists, albums",
+        "type": {
+            "music": "Songs",
+            "album": "Albums",
+            "artist": "Artists",
+            "playlist": "Playlists"
+        },
         "history": "Search history",
         "frequentArtists": "Frequent artists",
         "recentPlayed": "Recently played",

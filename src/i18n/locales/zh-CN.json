@@ -590,6 +590,12 @@
     },
     "search": {
         "prompt": "搜索歌曲、歌手、专辑",
+        "type": {
+            "music": "歌曲",
+            "album": "专辑",
+            "artist": "歌手",
+            "playlist": "歌单"
+        },
         "history": "搜索历史",
         "frequentArtists": "常听歌手",
         "recentPlayed": "最近播放",
