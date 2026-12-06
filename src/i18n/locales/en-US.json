@@ -691,6 +691,11 @@
             "batchManage": "Batch manage"
         },
         "drawer": {
+            "tagline": "Plugin-powered music player · v{version}",
+            "nowPlaying": "Now playing",
+            "groupQuick": "Quick access",
+            "groupMore": "More",
+            "nextUp": "Up next · {title}",
             "theme": "Theme",
             "language": "Language",
             "settings": "Settings",
@@ -893,6 +898,7 @@
             "buffering": "Buffering: {title}. Open player",
             "current": "Current: {title}. Open player",
             "openPlayer": "Open player",
+            "play": "Play",
             "pause": "Pause",
             "next": "Next",
             "previous": "Previous",

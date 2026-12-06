@@ -1,206 +1,87 @@
 import {
     DrawerContentScrollView,
+    useDrawerProgress,
     type DrawerContentComponentProps,
 } from '@react-navigation/drawer';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAtomValue } from 'jotai';
-import { useCallback, useState } from 'react';
-import {
-    Platform,
-    Pressable,
-    StyleSheet,
-    useWindowDimensions,
-    View,
-} from 'react-native';
-import Animated from 'react-native-reanimated';
+import { useCallback } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, {
+    Extrapolation,
+    interpolate,
+    useAnimatedStyle,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { usePressFade } from '@/components/hooks/usePressFade';
-import { SubstrateLayer } from '@/components/layout/SubstrateLayer';
+import appIcon from '@/assets/brand/app-icon.png';
 import { SubstrateScope } from '@/components/layout/SubstrateScope';
-import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { Image } from '@/components/ui/Image';
 import { Text } from '@/components/ui/Text';
 import {
     borderWidth,
-    iconSize,
-    layout,
     radius,
     space,
     useColors,
     useHasBackgroundLayer,
 } from '@/design';
-import { localeAtom, LOCALE_NAMES, t, useT } from '@/i18n';
+import { localeAtom, LOCALE_NAMES, t } from '@/i18n';
 import { appVersion } from '@/infra/device';
 import systemGates from '@/infra/systemGates';
-import { useSleepTimerSummary } from '@/widgets/hooks/useSleepTimerSummary';
+import { colord } from '@/utils/color';
 import { showLanguagePicker } from '@/widgets/overlays/languagePicker';
-import { showSleepTimerPanel } from '@/widgets/overlays/SleepTimerPanel';
 
+import {
+    DevSection,
+    DrawerRow,
+    GlassCard,
+    GroupLabel,
+    NowPlayingHero,
+    QuickTile,
+    SleepTimerDrawerRow,
+} from './drawerMenu';
+
+import type { DrawerRoute } from './drawerMenu';
 import type { DevStackParamList } from './routes';
-import type { IconName } from '@/components/ui/icons.generated';
 import type { NavigationProp } from '@react-navigation/native';
 
-/** 抽屉能跳到的路由：正式目的地 + 无参 dev 屏，故可统一 navigate(route) */
-type DrawerRoute =
-    | 'PluginManager'
-    | 'BackupRestore'
-    | 'Appearance'
-    | 'Settings'
-    | 'About'
-    | Extract<keyof DevStackParamList, `Dev${string}`>;
-
-/** dev 屏标签不进 i18n：仅 __DEV__ 可见，翻译它没有受众 */
-const DEV_ROUTES: readonly { route: DrawerRoute; label: string }[] = [
-    { route: 'DevAudioProbe', label: 'Audio 冒烟' },
-    { route: 'DevPlayerProbe', label: 'Player 冒烟' },
-    { route: 'DevPlaylistProbe', label: 'Playlist 冒烟' },
-    { route: 'DevComponentGallery', label: '组件展示' },
-    { route: 'DevTagProbe', label: 'Tag 冒烟' },
-    { route: 'DevLocalMusicProbe', label: '本地音乐扫描' },
-    { route: 'DevReorderableListProbe', label: '拖拽重排' },
-    { route: 'DevSkiaListSpike', label: 'Skia 列表 spike' },
-    { route: 'DevSkiaRowCompare', label: 'Skia 行对比' },
-    { route: 'DevSkiaMediaListProbe', label: 'Skia 媒体列表' },
-    { route: 'DevDownloadProbe', label: '下载 冒烟' },
-];
-
-interface DrawerRowProps {
-    icon: IconName;
-    label: string;
-    /** 尾部次要值（如定时关闭的剩余时间、关于的版本号）；不传则只有标签 */
-    value?: string;
-    onPress: () => void;
-    /** 终止性动作：图标与标签转 danger 色（底色仍是中性 ripple） */
-    danger?: boolean;
-}
-
-/** 抽屉里的一行：图标 + 标签 + 可选尾值 */
-function DrawerRow({ icon, label, value, onPress, danger }: DrawerRowProps) {
-    const colors = useColors();
-    const { overlayStyle, onPressIn, onPressOut } = usePressFade();
-    const color = danger ? 'danger' : 'text';
-    return (
-        <Pressable
-            onPress={onPress}
-            onPressIn={onPressIn}
-            onPressOut={onPressOut}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            // 显式 label 会盖掉子树文本，尾部值得单独喂给读屏
-            accessibilityValue={
-                value !== undefined ? { text: value } : undefined
-            }
-            style={styles.row}
-        >
-            {/* 按压覆盖背景：铺满整行、淡入淡出、不拦截触摸 */}
-            <Animated.View
-                pointerEvents="none"
-                style={[
-                    StyleSheet.absoluteFill,
-                    { backgroundColor: colors.ripple },
-                    overlayStyle,
-                ]}
-            />
-            <Icon
-                name={icon}
-                size="md"
-                color={danger ? 'danger' : 'textSecondary'}
-            />
-            <Text size="md" color={color} style={styles.rowLabel}>
-                {label}
-            </Text>
-            {value !== undefined ? (
-                <Text size="sm" color="textSecondary">
-                    {value}
-                </Text>
-            ) : null}
-        </Pressable>
-    );
-}
-
+/** 品牌标记边长（dp）：与桌面图标同源，按 launcher 惯用的圆角收边 */
+const LOGO_SIZE = 44;
+/** 内容线（dp）：品牌与分组标签共用这一条竖线，卡片面在它外侧 8 */
+const GUTTER = space.sm + space.md;
+/** 顶部环境光高度（dp）：与首页 AmbientGlow 同一做法，只是更短、更淡 */
+const GLOW_HEIGHT = 380;
+const GLOW_LOCATIONS = [0, 0.42, 1] as const;
+const GLOW_ALPHAS_LIGHT = [0.2, 0.06, 0] as const;
+const GLOW_ALPHAS_DARK = [0.16, 0.05, 0] as const;
+/** 四宫格两列之间的缝（dp） */
+const TILE_GAP = space.sm;
 /**
- * 定时关闭入口：尾值在倒计时期间每秒变，单独成组件把重渲关在这一行内
- * 同语言选择：开面板不关抽屉
+ * 面板玻璃：先模糊身后的首页，再压一层半透明的页面色。
+ * 面色不压满——留 4 成让模糊后的封面 / 大字透上来，抽屉才像「盖在首页上的一层」而不是
+ * 贴在旁边的一块实色板
  */
-function SleepTimerDrawerRow() {
-    const tr = useT();
-    const summary = useSleepTimerSummary();
-    return (
-        <DrawerRow
-            icon="clock"
-            label={tr('sleepTimerPanel.title')}
-            value={summary}
-            onPress={() => showSleepTimerPanel()}
-        />
-    );
-}
-
-/** 开发工具：仅 __DEV__，折叠且默认收起——它不是正式功能，不该占用正文的扫读带宽 */
-function DevSection({ go }: { go: (route: DrawerRoute) => void }) {
-    const colors = useColors();
-    const [expanded, setExpanded] = useState(false);
-    const { overlayStyle, onPressIn, onPressOut } = usePressFade();
-    return (
-        <View>
-            <Pressable
-                onPress={() => setExpanded(value => !value)}
-                onPressIn={onPressIn}
-                onPressOut={onPressOut}
-                accessibilityRole="button"
-                accessibilityLabel="开发工具"
-                accessibilityState={{ expanded }}
-                style={styles.devRow}
-            >
-                <Animated.View
-                    pointerEvents="none"
-                    style={[
-                        StyleSheet.absoluteFill,
-                        { backgroundColor: colors.ripple },
-                        overlayStyle,
-                    ]}
-                />
-                <Icon name="code" size="sm" color="textDisabled" />
-                <Text size="sm" color="textDisabled" style={styles.rowLabel}>
-                    开发工具
-                </Text>
-                <Icon
-                    name={expanded ? 'chevron-down' : 'chevron-right'}
-                    size="sm"
-                    color="textDisabled"
-                />
-            </Pressable>
-            {expanded
-                ? DEV_ROUTES.map(item => (
-                      <Pressable
-                          key={item.route}
-                          onPress={() => go(item.route)}
-                          accessibilityRole="button"
-                          accessibilityLabel={item.label}
-                          style={({ pressed }) => [
-                              styles.devSubRow,
-                              pressed
-                                  ? { backgroundColor: colors.ripple }
-                                  : null,
-                          ]}
-                      >
-                          <Text size="sm" color="textDisabled">
-                              {item.label}
-                          </Text>
-                      </Pressable>
-                  ))
-                : null}
-        </View>
-    );
-}
+const BLUR_LIGHT = 55;
+const BLUR_DARK = 40;
+const WASH_LIGHT = 0.74;
+const WASH_DARK = 0.74;
+/** 拉开时内容跟着面板一起进场：位移 + 淡入，避免面板先成形、字再「跳」出来 */
+const ENTER_OFFSET = 12;
+const ENTER_OPACITY = 0.4;
 
 /**
- * Home 抽屉：一列导航目的地 + 一个全局动作（定时关闭）+ 一个终止动作（退出应用）
- * 分组只靠间距、不加分组标题；唯一的分割线用来隔开贴底的部分（开发工具 / 退出应用）
+ * Home 抽屉：品牌头 + 正在播放 + 常用四宫格 + 清单 + 贴底
+ *
+ * 抽屉是首页上方的一层，材质与首页同源：顶部一抹主题色环境光、面是半透明玻璃卡、
+ * 图标是 20dp 单线（不坐底井）。信息顺序按「先内容、再工具」排——先回答现在在放什么，
+ * 再给高频入口，最后才是设置清单；九个同构行那种排法把常用和冷门拉平，扫读成本一样高
  */
 export function DrawerContent(props: DrawerContentComponentProps) {
     const colors = useColors();
     const insets = useSafeAreaInsets();
     const hasBackground = useHasBackgroundLayer();
-    const window = useWindowDimensions();
     // 订阅一次 locale：既驱动 t() 的重取，也给「语言」行取当前语言名
     const locale = useAtomValue(localeAtom);
     // 抽屉嵌在根 stack 内，跳其它路由取父导航；先关抽屉再跳，避免停留在新屏之上
@@ -214,102 +95,169 @@ export function DrawerContent(props: DrawerContentComponentProps) {
         },
         [closeDrawer, rootNav],
     );
+    const dark = colord(colors.background).isDark();
+    const glowAlphas = dark ? GLOW_ALPHAS_DARK : GLOW_ALPHAS_LIGHT;
+    const glow = glowAlphas.map(alpha =>
+        colord(colors.primary).alpha(alpha).toRgbString(),
+    ) as unknown as readonly [string, string, string];
+    // 玻璃里的那层「颜色」：页面底色，但不压满，让模糊后的首页透上来
+    const wash = colord(colors.background)
+        .alpha(dark ? WASH_DARK : WASH_LIGHT)
+        .toRgbString();
+    const progress = useDrawerProgress();
+    const enterStyle = useAnimatedStyle(() => ({
+        opacity: interpolate(
+            progress.value,
+            [0, 1],
+            [ENTER_OPACITY, 1],
+            Extrapolation.CLAMP,
+        ),
+        transform: [
+            {
+                translateX: interpolate(
+                    progress.value,
+                    [0, 1],
+                    [-ENTER_OFFSET, 0],
+                    Extrapolation.CLAMP,
+                ),
+            },
+        ],
+    }));
     return (
         <View style={styles.root}>
-            {/* 抽屉浮在首页之上，光靠半透明 surface 只会透出被压暗的首页内容——surface 可以被
-                控件不透明度缩放，也可以被用户在取色器里直接设成半透明。外壳（HomeDrawer 的
-                drawerStyle）已铺不透明的页面基底色；这里有壁纸就叠一层与页面同源、同坐标的壁纸
-                （按窗口尺寸定位在左上角，露出的正好是页面上同一块；没壁纸时 SubstrateLayer 自己
-                返回 null），再压自己的面色：半透明透出的永远是基底 / 壁纸，不是首页文字 */}
-            <SubstrateLayer width={window.width} height={window.height} />
+            {/* 面板就是一块磨砂玻璃，不是一块实色板：先模糊身后的首页（新建 / 推荐歌单的封面颜色
+                会隐约透上来），再压 6 成页面色保住文字对比度。早先这里是「壁纸 + 不透明基底」——
+                边缘一条硬直线切过状态栏和播放条，看着像贴了块瓷片 */}
+            <BlurView
+                intensity={dark ? BLUR_DARK : BLUR_LIGHT}
+                tint={dark ? 'dark' : 'light'}
+                experimentalBlurMethod="dimezisBlurView"
+                pointerEvents="none"
+                style={StyleSheet.absoluteFill}
+            />
             <View
                 pointerEvents="none"
-                style={[
-                    StyleSheet.absoluteFill,
-                    { backgroundColor: colors.surface },
-                ]}
+                style={[StyleSheet.absoluteFill, { backgroundColor: wash }]}
             />
+            {/* 顶部环境光：首页那一抹主题色要在抽屉里继续，否则拉开抽屉像换了另一个 App */}
+            <View pointerEvents="none" style={styles.glow}>
+                <LinearGradient
+                    colors={glow}
+                    locations={GLOW_LOCATIONS}
+                    style={styles.fill}
+                />
+            </View>
             {/* 抽屉不在 Screen 内，得自己声明「坐在壁纸上」，否则文字拿不到兜底阴影 */}
             <SubstrateScope onSubstrate={hasBackground}>
                 <DrawerContentScrollView
-                    // 抵消库注入的 12dp 横向内边距，让内容线回到全 App 统一的 16（安全区仍保留）
+                    // 横向抵消库注入的 12；纵向留给库算好的 12 + 安全区
                     contentContainerStyle={[
                         styles.content,
                         { paddingStart: insets.left },
                     ]}
+                    showsVerticalScrollIndicator={false}
                 >
-                    <View style={styles.brand}>
-                        <Text size="2xl" weight="bold">
-                            MusicFree
-                        </Text>
-                    </View>
-
-                    {/* 配置 App：装什么源、怎么用 */}
-                    <DrawerRow
-                        icon="puzzle"
-                        label={t('pluginManager.title')}
-                        onPress={() => go('PluginManager')}
-                    />
-                    <DrawerRow
-                        icon="settings"
-                        label={t('home.drawer.settings')}
-                        onPress={() => go('Settings')}
-                    />
-
-                    <View style={styles.gap} />
-
-                    {/* 呈现偏好 */}
-                    <DrawerRow
-                        icon="palette"
-                        label={t('home.drawer.theme')}
-                        onPress={() => go('Appearance')}
-                    />
-                    <DrawerRow
-                        icon="languages"
-                        label={t('home.drawer.language')}
-                        value={LOCALE_NAMES[locale]}
-                        // 开面板不关抽屉：关抽屉会触发导航 onStateChange → closeBlockingOverlays
-                        // 把刚开的面板一并清掉；面板盖在抽屉之上，dismiss 后抽屉仍在
-                        onPress={() => showLanguagePicker()}
-                    />
-
-                    <View style={styles.gap} />
-
-                    {/* 全局动作 + 应用自身：一个搬运它的数据，一个陈述它的身份 */}
-                    <SleepTimerDrawerRow />
-                    <DrawerRow
-                        icon="database"
-                        label={t('home.drawer.backupRestore')}
-                        onPress={() => go('BackupRestore')}
-                    />
-                    <DrawerRow
-                        icon="info"
-                        label={t('common.about')}
-                        value={appVersion}
-                        onPress={() => go('About')}
-                    />
-
-                    {/* 贴底：开发工具与退出应用都不属于正文入口，共用一条分割线隔开 */}
-                    {__DEV__ || Platform.OS === 'android' ? (
-                        <View style={styles.bottom}>
-                            <View
-                                style={[
-                                    styles.separator,
-                                    { backgroundColor: colors.border },
-                                ]}
+                    <Animated.View style={[styles.body, enterStyle]}>
+                        {/* 品牌头：直接摆应用图标（与桌面那颗同一个源），名字 + 版本；右侧一颗齿轮 */}
+                        <View style={styles.brand}>
+                            <Image
+                                source={appIcon}
+                                contentFit="cover"
+                                transition={0}
+                                style={styles.logo}
                             />
-                            {__DEV__ ? <DevSection go={go} /> : null}
-                            {/* iOS 的 exitApp 是 no-op，给个点了没反应的入口比不给更伤 */}
-                            {Platform.OS === 'android' ? (
-                                <DrawerRow
-                                    icon="log-out"
-                                    label={t('home.drawer.exitApp')}
-                                    onPress={() => systemGates.exitApp()}
-                                    danger
-                                />
-                            ) : null}
+                            <View style={styles.brandText}>
+                                <Text size="xl" weight="bold" numberOfLines={1}>
+                                    MusicFree
+                                </Text>
+                                <Text size="xs" color="textSecondary">
+                                    {t('home.drawer.tagline', {
+                                        version: appVersion,
+                                    })}
+                                </Text>
+                            </View>
+                            <IconButton
+                                icon="settings"
+                                tone="text"
+                                onPress={() => go('Settings')}
+                                accessibilityLabel={t('home.drawer.settings')}
+                            />
                         </View>
-                    ) : null}
+
+                        {/* 先回答「现在在放什么」：封面 + 曲名 + 播放键 + 进度 */}
+                        <NowPlayingHero onOpen={() => go('MusicDetail')} />
+
+                        {/* 常用四宫格：装什么源、长什么样，都在这一屏里 */}
+                        <GroupLabel label={t('home.drawer.groupQuick')} />
+                        <View style={styles.tiles}>
+                            <View style={styles.tileRow}>
+                                <QuickTile
+                                    icon="puzzle"
+                                    label={t('pluginManager.title')}
+                                    onPress={() => go('PluginManager')}
+                                />
+                                <QuickTile
+                                    icon="rss"
+                                    label={t('pluginSubscriptions.title')}
+                                    onPress={() => go('PluginSubscriptions')}
+                                />
+                            </View>
+                            <View style={styles.tileRow}>
+                                <QuickTile
+                                    icon="sun-moon"
+                                    label={t('home.drawer.theme')}
+                                    onPress={() => go('Appearance')}
+                                />
+                                <QuickTile
+                                    icon="folder-open"
+                                    label={t('scanSettings.title')}
+                                    onPress={() => go('ScanSettings')}
+                                />
+                            </View>
+                        </View>
+
+                        {/* 清单：偶尔才翻一次的设置项 */}
+                        <GroupLabel label={t('home.drawer.groupMore')} />
+                        <GlassCard>
+                            <DrawerRow
+                                icon="languages"
+                                label={t('home.drawer.language')}
+                                value={LOCALE_NAMES[locale]}
+                                // 开面板不关抽屉：关抽屉会触发导航 onStateChange → closeBlockingOverlays
+                                // 把刚开的面板一并清掉；面板盖在抽屉之上，dismiss 后抽屉仍在
+                                onPress={() => showLanguagePicker()}
+                            />
+                            <SleepTimerDrawerRow />
+                            <DrawerRow
+                                icon="import"
+                                label={t('home.drawer.backupRestore')}
+                                onPress={() => go('BackupRestore')}
+                            />
+                        </GlassCard>
+
+                        {/* 贴底：应用自身与终止动作，与上面的目的地分开成面 */}
+                        <View style={styles.bottom}>
+                            <GlassCard>
+                                <DrawerRow
+                                    icon="info"
+                                    label={t('common.about')}
+                                    value={appVersion}
+                                    onPress={() => go('About')}
+                                />
+                                {__DEV__ ? <DevSection go={go} /> : null}
+                                {/* iOS 的 exitApp 是 no-op，给个点了没反应的入口比不给更伤 */}
+                                {Platform.OS === 'android' ? (
+                                    <DrawerRow
+                                        icon="log-out"
+                                        label={t('home.drawer.exitApp')}
+                                        onPress={() => systemGates.exitApp()}
+                                        danger
+                                        chevron={false}
+                                    />
+                                ) : null}
+                            </GlassCard>
+                        </View>
+                    </Animated.View>
                 </DrawerContentScrollView>
             </SubstrateScope>
         </View>
@@ -321,58 +269,63 @@ const styles = StyleSheet.create({
         flex: 1,
         overflow: 'hidden',
         // 与 HomeDrawer 的 drawerStyle 同一个圆角：三层面色都是矩形，靠这里裁出右侧圆角
-        borderTopRightRadius: radius.xl,
-        borderBottomRightRadius: radius.xl,
+        borderTopRightRadius: radius['2xl'],
+        borderBottomRightRadius: radius['2xl'],
     },
-    // 撑满可视高度，让贴底区的 marginTop:auto 能把自己推到底
-    content: {
-        flexGrow: 1,
-        paddingEnd: 0,
+    glow: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: GLOW_HEIGHT,
     },
-    brand: {
-        paddingHorizontal: layout.screenGutter,
-        paddingTop: space.sm,
-        paddingBottom: space.xl,
-    },
-    /** 组间距：本稿唯一的分组手段 */
-    gap: {
-        height: space.lg,
-    },
-    row: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-        paddingHorizontal: layout.screenGutter,
-        // 纯文本导航行：比列表行紧，一屏放得下全部目的地；触达下限仍由 hitTarget 兜
-        minHeight: layout.listRowDenseMinHeight,
-        // 按压覆盖层用 absoluteFill，需要本行作为定位参照
-        overflow: 'hidden',
-    },
-    rowLabel: {
+    fill: {
         flex: 1,
     },
-    separator: {
-        height: borderWidth.hairline,
-        marginHorizontal: layout.screenGutter,
-        marginVertical: space.sm,
+    content: {
+        flexGrow: 1,
+        // 横向抵消库注入的 12；纵向留给库算好的 12 + 安全区，别覆写 paddingTop / Bottom
+        paddingEnd: 0,
     },
-    /** 贴底区：开发工具 + 退出应用，被 marginTop:auto 推到抽屉底部 */
-    bottom: {
-        marginTop: 'auto',
+    /** 内容主体：撑满滚动区，贴底卡靠 marginTop:auto 落在最下面 */
+    body: {
+        flexGrow: 1,
     },
-    devRow: {
+    brand: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.md,
-        paddingHorizontal: layout.screenGutter,
-        minHeight: layout.hitTarget,
+        paddingLeft: GUTTER,
+        // 齿轮自带 44 的壳，右边只让 4 就落在 8 的卡面线外侧
+        paddingRight: space.xs,
+        paddingBottom: space.sm,
+    },
+    logo: {
+        width: LOGO_SIZE,
+        height: LOGO_SIZE,
+        borderRadius: radius.lg,
+        // 图标本身是满幅黑底，深色面板里靠这圈极淡描边分出边界，浅色下看不出来
+        borderWidth: borderWidth.hairline,
+        borderColor: 'rgba(255,255,255,0.14)',
         overflow: 'hidden',
     },
-    devSubRow: {
-        justifyContent: 'center',
-        // 与折叠头的标签左对齐：内容线 + 图标宽 + 图标与标签的间距
-        paddingLeft: layout.screenGutter + iconSize.sm + space.md,
-        paddingRight: layout.screenGutter,
-        minHeight: layout.hitTarget,
+    brandText: {
+        flex: 1,
+        minWidth: 0,
+        gap: 2,
+    },
+    /** 四宫格：与卡片同样让出 8，两列之间一条 8 的缝 */
+    tiles: {
+        paddingHorizontal: space.sm,
+        gap: TILE_GAP,
+    },
+    tileRow: {
+        flexDirection: 'row',
+        gap: TILE_GAP,
+    },
+    /** 贴底区：关于 / 开发工具 / 退出，被 marginTop:auto 推到抽屉底部 */
+    bottom: {
+        marginTop: 'auto',
+        paddingTop: space.lg,
     },
 });

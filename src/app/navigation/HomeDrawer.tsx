@@ -2,18 +2,12 @@ import {
     createDrawerNavigator,
     type DrawerContentComponentProps,
 } from '@react-navigation/drawer';
-import { useAtomValue } from 'jotai';
 import { useWindowDimensions } from 'react-native';
 
-import {
-    borderWidth,
-    elevation,
-    radius,
-    substrateColorAtom,
-    useColors,
-} from '@/design';
+import { radius, useColors } from '@/design';
 import { useT } from '@/i18n';
 import HomeScreen from '@/pages/home';
+import { colord } from '@/utils/color';
 
 import { DrawerContent } from './DrawerContent';
 
@@ -23,9 +17,9 @@ type HomeDrawerParamList = {
 };
 
 /** 抽屉宽度封顶（dp）：再宽就不像「侧边」而像半个页面 */
-const DRAWER_MAX_WIDTH = 320;
+const DRAWER_MAX_WIDTH = 300;
 /** 窄屏按屏宽比例收，留出右侧可见的背景让「盖在首页之上」这件事看得出来 */
-const DRAWER_WIDTH_RATIO = 0.82;
+const DRAWER_WIDTH_RATIO = 0.84;
 
 const Drawer = createDrawerNavigator<HomeDrawerParamList>();
 
@@ -41,8 +35,6 @@ function renderDrawerContent(props: DrawerContentComponentProps) {
 export function HomeDrawer() {
     const t = useT();
     const colors = useColors();
-    // 页面基底的实际颜色：不透明、不吃控件不透明度，也不跟用户给 surface 设的 alpha
-    const substrateColor = useAtomValue(substrateColorAtom);
     const { width } = useWindowDimensions();
     return (
         <Drawer.Navigator
@@ -55,20 +47,18 @@ export function HomeDrawer() {
                         DRAWER_MAX_WIDTH,
                         width * DRAWER_WIDTH_RATIO,
                     ),
-                    // 外壳铺不透明的页面基底色，面色（壁纸 + surface）由 DrawerContent 叠在上面：
-                    // surface 可能是半透明的，直接当外壳底色会透出首页文字；外壳不能透明——
-                    // 半透明的发丝右边框要有实色垫着，iOS 阴影也只在不透明底色上走 shadowPath 快路径
-                    backgroundColor: substrateColor,
-                    // 右侧圆角与 DrawerContent 的裁剪容器同一个刻度：面色层是矩形，
-                    // 只靠库默认的 16 圆角外壳并不裁剪子视图，角会被填平
-                    borderTopRightRadius: radius.xl,
-                    borderBottomRightRadius: radius.xl,
-                    borderRightWidth: borderWidth.hairline,
-                    borderRightColor: colors.border,
-                    ...elevation.md,
+                    // 外壳透明：面板自己的磨砂玻璃（DrawerContent 里的 BlurView + 半透明面色）
+                    // 才是可见的那一层。铺实色会把首页挡死，拉开抽屉就成了旁边贴着一块瓷片；
+                    // 右侧圆角仍在这里定，供库做裁剪
+                    backgroundColor: 'transparent',
+                    borderTopRightRadius: radius['2xl'],
+                    borderBottomRightRadius: radius['2xl'],
+                    // 不画发丝右边框：边缘交给模糊与光影过渡，硬线会把面板和首页切成两半
                 },
-                // 库默认固定 rgba(0,0,0,.5)；改用语义 token，深色下更重、浅色下更轻
-                overlayColor: colors.mask,
+                // 库默认固定 rgba(0,0,0,.5)；玻璃面板本身已经压暗，遮罩再重就成了两块黑
+                overlayColor: colord(colors.mask)
+                    .alpha(colord(colors.background).isDark() ? 0.55 : 0.3)
+                    .toRgbString(),
             }}
             drawerContent={renderDrawerContent}
         >
