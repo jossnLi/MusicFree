@@ -26,6 +26,7 @@ export default function RecommendPlaylistsScreen() {
                 methods={RECOMMEND_METHODS}
                 filter={isRecommendSource}
                 renderSource={renderSource}
+                variant="text"
             />
             {/* 胶囊浮在 tab 栏上方：tab 栏是压在页面上的浮层，播放条自己让出它的整条高度 */}
             <MusicBar capsule aboveTabBar />

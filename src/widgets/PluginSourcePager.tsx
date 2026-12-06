@@ -12,6 +12,7 @@ import {
     ScrollView,
     StyleSheet,
     useWindowDimensions,
+    View,
     type LayoutChangeEvent,
     type ScrollViewInstance,
 } from 'react-native';
@@ -24,7 +25,7 @@ import {
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Text } from '@/components/ui/Text';
 import { usePluginsWithMethods } from '@/core/plugin';
-import { radius, space, useColors } from '@/design';
+import { layout, radius, space, useColors } from '@/design';
 import { useGutterExtra } from '@/hooks/useContentColumn';
 import { useT } from '@/i18n';
 
@@ -47,7 +48,11 @@ interface TabRect {
 function SourceTabBar({
     navigationState,
     jumpTo,
-}: SceneRendererProps & { navigationState: NavigationState<SourceRoute> }) {
+    variant,
+}: SceneRendererProps & {
+    navigationState: NavigationState<SourceRoute>;
+    variant: 'pill' | 'text';
+}) {
     const colors = useColors();
     const { width: windowWidth } = useWindowDimensions();
     // 平板：首尾胶囊与页面内容线（32）对齐；手机 undefined、沿用 16
@@ -83,6 +88,60 @@ function SourceTabBar({
     useEffect(() => {
         scrollActiveIntoView();
     }, [scrollActiveIntoView]);
+
+    // 文字档：源名横排，选中加粗 + 主色下划线，不占胶囊的视觉重量
+    // 用于源只是「内容出处」、页面里另有一排筛选胶囊的页（推荐歌单）
+    if (variant === 'text') {
+        return (
+            <ScrollView
+                ref={scrollRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.bar}
+                contentContainerStyle={[
+                    styles.textBarContent,
+                    gutterExtra ?? null,
+                ]}
+                onLayout={e => {
+                    viewportWidth.current = e.nativeEvent.layout.width;
+                    scrollActiveIntoView();
+                }}
+                accessibilityRole="tablist"
+            >
+                {routes.map((route, i) => {
+                    const selected = i === index;
+                    return (
+                        <Pressable
+                            key={route.key}
+                            onPress={() => jumpTo(route.key)}
+                            onLayout={e => measure(route.key, e)}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected }}
+                            style={styles.textTab}
+                        >
+                            <Text
+                                size="md"
+                                weight={selected ? 'medium' : 'regular'}
+                                color={selected ? 'text' : 'textSecondary'}
+                                numberOfLines={1}
+                                style={{ maxWidth: windowWidth * 0.6 }}
+                            >
+                                {route.title}
+                            </Text>
+                            {selected ? (
+                                <View
+                                    style={[
+                                        styles.underline,
+                                        { backgroundColor: colors.primary },
+                                    ]}
+                                />
+                            ) : null}
+                        </Pressable>
+                    );
+                })}
+            </ScrollView>
+        );
+    }
 
     /*
      * 源切换改用胶囊：与页面里的分类 / 筛选同一套控件语言，
@@ -151,6 +210,11 @@ interface PluginSourcePagerProps {
      * `active` 表示该源是否是当前可见页：外层的「页级摘要」只应由可见源回填
      */
     renderSource: (plugin: Plugin, active: boolean) => ReactNode;
+    /**
+     * 源栏形态：`pill`（缺省，胶囊）或 `text`（源名文字 + 下划线）
+     * 页面本身已有一排筛选胶囊时用 `text`，避免两排同形胶囊抢层级
+     */
+    variant?: 'pill' | 'text';
 }
 
 /**
@@ -162,6 +226,7 @@ export function PluginSourcePager({
     methods,
     filter,
     renderSource,
+    variant = 'pill',
 }: PluginSourcePagerProps) {
     const t = useT();
     const navigation = useNavigation();
@@ -223,13 +288,17 @@ export function PluginSourcePager({
             },
         ) => {
             const { routes: r } = props.navigationState;
-            // 单源无需切换 → 不渲染 tab bar，直接显示该源内容
+            // 单源无需切换 → 不渲染 tab bar，直接显示该源内容（文字档仍显示源名，交代内容出处）
             // key 绑源集合签名：增删 / 重排源时重挂，避免上一代 tab 测量残留错位
-            return r.length > 1 ? (
-                <SourceTabBar key={r.map(x => x.key).join('|')} {...props} />
+            return r.length > 1 || variant === 'text' ? (
+                <SourceTabBar
+                    key={r.map(x => x.key).join('|')}
+                    {...props}
+                    variant={variant}
+                />
             ) : null;
         },
-        [],
+        [variant],
     );
 
     if (routes.length === 0) {
@@ -275,6 +344,26 @@ const styles = StyleSheet.create({
         paddingHorizontal: space.lg,
         paddingTop: space.md,
         paddingBottom: space.sm,
+    },
+    /** 文字档：只按文字占位，源名之间留一档呼吸 */
+    textBarContent: {
+        alignItems: 'center',
+        gap: space.xl,
+        paddingHorizontal: space.lg,
+        paddingTop: space.xs,
+    },
+    textTab: {
+        height: layout.hitTarget,
+        justifyContent: 'center',
+    },
+    /** 选中下划线：贴文字宽度，短一段主色 */
+    underline: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 4,
+        height: 2,
+        borderRadius: 1,
     },
     pill: {
         height: 40,
