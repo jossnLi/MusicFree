@@ -12,13 +12,20 @@ interface SubstrateLayerProps {
      */
     width?: number;
     height?: number;
+    /**
+     * 壁纸之上再压一层底色幕布（默认压，透明度 = 1 − 可见度）
+     *
+     * 幕布的作用是给正文垫对比度，代价是把壁纸冲淡成一层「白雾」。
+     * 首页这类壁纸本身就是主角的页面可以关掉它，让原图直出
+     */
+    veil?: boolean;
 }
 
 /**
  * 页面基底图层：已烘焙的壁纸位图 + 按可见度压的底色幕布
  * uri 为 null 时不渲染——那是编辑器的草稿态，图层由编辑器自绘
  */
-function SubstrateLayer({ width, height }: SubstrateLayerProps) {
+function SubstrateLayer({ width, height, veil = true }: SubstrateLayerProps) {
     const colors = useColors();
     const background = useBackgroundLayer();
     if (background?.uri == null) {
@@ -41,15 +48,17 @@ function SubstrateLayer({ width, height }: SubstrateLayerProps) {
                 transition={0}
                 pointerEvents="none"
             />
-            <View
-                style={[
-                    styles.fill,
-                    {
-                        backgroundColor: colors.background,
-                        opacity: 1 - background.visibility,
-                    },
-                ]}
-            />
+            {veil ? (
+                <View
+                    style={[
+                        styles.fill,
+                        {
+                            backgroundColor: colors.background,
+                            opacity: 1 - background.visibility,
+                        },
+                    ]}
+                />
+            ) : null}
         </View>
     );
 }

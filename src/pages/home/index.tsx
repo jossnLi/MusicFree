@@ -185,8 +185,9 @@ export default function HomeScreen() {
         });
     }, [t]);
 
+    // 首页不压壁纸幕布（substrateVeil={false}）：这页的壁纸就是背景本身，幕布只会把它冲成一层白雾
     return (
-        <Screen edges={[]}>
+        <Screen edges={[]} substrateVeil={false}>
             {/* 环境光：Screen 的第一个子节点，从状态栏后方一路铺下来，顶栏因此透明 */}
             <AmbientGlow />
             {/* 单行页头：大标题与导航动作同排，页面因此只剩一条顶栏、没有第二条横线 */}

@@ -27,6 +27,13 @@ interface ScreenProps {
     statusBarStyle?: 'light' | 'dark' | 'auto';
     /** false = 本屏自管状态栏（如集合详情页由滚动联动的 AppBar 自渲染 StatusBar），Screen 不渲染、避免双源 */
     statusBar?: boolean;
+    /**
+     * 壁纸上是否压一层底色幕布（默认压，透明度 = 1 − 主题的壁纸可见度）
+     *
+     * 幕布给正文垫对比度，代价是把壁纸冲成一层白雾。首页的壁纸本身就是内容，
+     * 由它传 false 让原图直出；其余页面照旧
+     */
+    substrateVeil?: boolean;
     children: ReactNode;
 }
 
@@ -53,6 +60,7 @@ export function Screen({
     edges = DEFAULT_EDGES,
     statusBarStyle = 'auto',
     statusBar = true,
+    substrateVeil = true,
     children,
 }: ScreenProps) {
     const colors = useColors();
@@ -82,7 +90,7 @@ export function Screen({
     return (
         <View style={[styles.root, { backgroundColor: colors[background] }]}>
             {/* 壁纸铺在安全区之外：绝对定位以内边距盒为参照，放进 SafeAreaView 会一起缩进去 */}
-            {onSubstrate ? <SubstrateLayer /> : null}
+            {onSubstrate ? <SubstrateLayer veil={substrateVeil} /> : null}
             {statusBar ? <StatusBar barStyle={barStyle} /> : null}
             {/* 只有真正透出壁纸的页面才让文字吃自适配阴影：模态浮层与沉浸播放页背后没有壁纸 */}
             <SubstrateScope onSubstrate={onSubstrate}>
