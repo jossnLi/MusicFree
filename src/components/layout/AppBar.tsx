@@ -1,6 +1,7 @@
 /**
  * 页面头部导航条（纯 UI，导航无关）：吸顶部安全区、标题左对齐单行、
- * leading 恒占 44 位、trailing 行内动作 + 可选溢出 ⋮
+ * leading 恒占 44 位（大标题页无前导按钮时收起，标题落到内容线）、
+ * trailing 行内动作 + 可选溢出 ⋮
  * 底部用 1px 描边分隔（非 elevation：AppBar 是锚定 chrome、不是浮层）
  * 溢出仅渲染 ⋮ 触发器，具体弹什么由调用方接（不认识 ActionSheet，保持分层）
  */
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePressAnimation } from '@/components/hooks/usePressAnimation';
 import { IconButton, iconButtonEdgeInset } from '@/components/ui/IconButton';
+import { iconButtonShellPad } from '@/components/ui/iconButtonGeometry';
 import { Text } from '@/components/ui/Text';
 import { layout, opacity, pressScale, space, useColors } from '@/design';
 import { useCompactHeight } from '@/hooks/useCompactHeight';
@@ -74,7 +76,7 @@ interface AppBarProps {
     title?: string;
     /** 中间自定义内容（如搜索输入框）；给了则取代 title 占据 flex:1 */
     center?: ReactNode;
-    /** 缺省=不渲染图标，但仍占 44 位（标题起始横坐标跨页面稳定） */
+    /** 缺省=不渲染图标，但仍占 44 位（标题起始横坐标跨页面稳定）；大标题页例外，见 collapseLeading */
     leading?: AppBarIconAction;
     /** 行内常驻动作（图标 | 文字）；哪些放这、哪些收进 overflow 由调用方按频率分级 */
     actions?: AppBarAction[];
@@ -156,6 +158,8 @@ export function AppBar({
     const rowBase = useCompactHeight() ? styles.rowCompact : styles.row;
     // 无尾部动作时 center 右侧无物可靠，需自补到内容线（填充型 center 如首页搜索 pill 尤其明显）
     const hasTrailing = (actions?.length ?? 0) > 0 || overflow != null;
+    // 大标题页（tab 根页）没有返回键：槽位不再空占 44 位，标题左缘因此落到内容线
+    const collapseLeading = large && leading == null;
     return (
         <View
             style={[
@@ -174,7 +178,12 @@ export function AppBar({
                     large ? styles.rowLarge : null,
                 ]}
             >
-                <View style={styles.leading}>
+                <View
+                    style={[
+                        styles.leading,
+                        collapseLeading ? styles.leadingCollapsed : null,
+                    ]}
+                >
                     {leading ? (
                         <IconButton
                             icon={leading.icon}
@@ -200,6 +209,9 @@ export function AppBar({
                                 style={[
                                     styles.title,
                                     large ? styles.titleLarge : null,
+                                    collapseLeading
+                                        ? styles.titleToContentLine
+                                        : null,
                                 ]}
                             >
                                 {title}
@@ -261,6 +273,10 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    /** 大标题页没有前导按钮：槽位收起，标题不再被这 44 位推到右侧 */
+    leadingCollapsed: {
+        width: 0,
+    },
     center: {
         flex: 1,
     },
@@ -275,6 +291,10 @@ const styles = StyleSheet.create({
     /** 大标题贴内容线起排，字重与字号自己立住层级，不再额外缩进 */
     titleLarge: {
         marginLeft: 0,
+    },
+    /** 槽位收起后标题要自己补回一档：行内边距(ROW_INSET) + 壳内留白 = 内容线 */
+    titleToContentLine: {
+        marginLeft: iconButtonShellPad('md'),
     },
     rowLarge: {
         height: layout.appBarHeight + space.sm,

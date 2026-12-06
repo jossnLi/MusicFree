@@ -244,7 +244,8 @@ export default function DownloadManagerScreen() {
                     ]}
                 />
             )}
-            <MusicBar capsule bottomInset={0} />
+            {/* 底部一档：胶囊与下方 tab 栏之间留一线，避免两层玻璃黏成一块 */}
+            <MusicBar capsule bottomInset={space.sm} />
         </Screen>
     );
 }
