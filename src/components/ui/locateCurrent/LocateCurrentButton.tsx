@@ -6,15 +6,16 @@
  * 都压在页面上、不占布局，列表一路铺到屏幕底，这时由调用方把这一整条高度经 `bottomInset`
  * 传下来（`MediaList.locateBottomInset`），浮标才抬得到玻璃条上方；栈页没有底部 chrome，不传。
  *
- * **水平方向刻意避开行尾的 ⋮**：每行「更多」按钮占最右一个 hitTarget（44dp），
- * 浮标若也贴右边缘就会盖住它，让那一行的 ⋮ 点不准——盖住「另一个按钮」比盖住行身
- * 糟得多（行身剩下的可点面积仍然很大）。故右距 = hitTarget + sm。
- * 实际净间隙是 **4dp** 而非 sm 的 8dp：⋮ 壳右缘并不贴在行内容盒右缘上，而是往里 4dp
- * （ListItem.trailing 的 paddingRight 16 减去 edgeAlign="end" 外拉的 shellPad 12）。
- * 再算上浮标自己 hitSlop 外扩的 2dp，两个命中区净剩 2dp、不重叠
+ * **水平方向贴行内容盒的右缘**（`layout.screenGutter`），也就是与行尾的时长对齐，
+ * 距右边框 16dp。这里原先为了让开每行最右的 ⋮ 多收了 `hitTarget + sm`（52dp），
+ * 但单曲行的 ⋮ 早已收进长按、行尾只剩时长文本，那 36dp 的让位只把浮标推得离右边框
+ * 很远、悬在行身中段。现在只避让「行尾真有按钮」的情形；本仓没有这种列表，
+ * 若将来出现（行尾是可点的 ⋮），要按 `hitTarget + sm` 把这一格加回来。
+ * 净间隙那条经验仍成立：⋮ 壳右缘比行内容盒右缘还在里 4dp（ListItem.trailing 的
+ * paddingRight 16 减去 edgeAlign="end" 外拉的 shellPad 12），再算浮标 hitSlop 外扩 2dp
  *
  * 但「右」是**行的右缘**，不是屏幕右缘：宽屏档行会限宽居中（如 780 × 500 收到 640，
- * 每侧留白 70），此时按屏幕右缘算就会压回 ⋮ 上。故本组件接 `rowGutter`——
+ * 每侧留白 70），此时按屏幕右缘算浮标就会跳出行的内容线。故本组件接 `rowGutter`——
  * 调用方把行两侧的留白量传进来，浮标据此再往里收。
  *
  * 「与行同轴」是**按数字收内距**实现的，不是靠把行的限宽样式套在浮标上：
@@ -23,7 +24,8 @@
  * 见 ReactCommon/yoga/yoga/algorithm/AbsoluteLayout.cpp；插一层普通流内壳也没能救回来）。
  * 于是改由 `MediaList` 把**实测**的行留白（列表实宽与行限宽之差的一半）算成 `rowGutter` 传进来，
  * 浮标把它叠加到右内距上，几何由 ui/mediaListLayout.locateGutterFor 算、四档都有断言。
- * 实测钉住过这个坑：670dp 窗口下浮标右缘应在 603（做错时是 588）
+ * 实测钉住过这个坑：670dp 窗口（手机横屏 640 封顶、每侧留白 15）下浮标右缘应在 639，
+ * 漏算那一档留白时会跑到 654、压进行尾的时长里
  *
  * 淡出后必须 pointerEvents: 'none'：否则会留一个看不见却能点的按钮，比遮挡更糟。
  * 淡**入**那 250ms 里确实存在「近乎透明但可点」的一瞬，这是知情取舍：浮标只在用户
@@ -99,8 +101,8 @@ export function LocateCurrentButton({
     }, [visible, reduced, opacity]);
 
     const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
-    // 让开一个 ⋮（最右那个 hitTarget）再加上行两侧的留白
-    const rightInset = layout.hitTarget + space.sm + rowGutter;
+    // 贴行内容盒右缘（就是行内时长所在的那条竖线），再加上行两侧的限宽留白
+    const rightInset = layout.screenGutter + rowGutter;
 
     return (
         <Animated.View
