@@ -18,6 +18,7 @@ import { Backdrop } from './components/Backdrop';
 import { CoverStage } from './components/CoverStage';
 import { CoverTools } from './components/CoverTools';
 import { KeepScreenAwake } from './components/KeepScreenAwake';
+import { LyricPreview } from './components/LyricPreview';
 import { LyricTools } from './components/LyricTools';
 import { LyricView } from './components/LyricView';
 import { NowPlayingNav } from './components/NowPlayingNav';
@@ -226,8 +227,8 @@ function NowPlayingPager({
                             artist={firstNonBlank(current?.artist)}
                             album={firstNonBlank(current?.album)}
                         />
-                        {/* 矮窗口：工具行让位（工具进顶栏的溢出菜单），省下的高度给封面 */}
-                        {compact ? null : <CoverTools />}
+                        {/* 设计稿 73：标题下直接给两行歌词（当前行绿），点它去歌词页 */}
+                        <LyricPreview onPress={() => setMode('lyric')} />
                     </View>
                     <View key="lyric" style={pageStyle}>
                         <LyricView key={current ? mediaKey(current) : 'none'} />
@@ -237,6 +238,8 @@ function NowPlayingPager({
                 <View style={bottomStyle}>
                     <Progress key={current ? mediaKey(current) : 'none'} />
                     <PlayControls scale={compact ? 'compact' : 'regular'} />
+                    {/* 设计稿 73：三个动作压在控件行下面、贴着页底 */}
+                    {compact ? null : <CoverTools />}
                 </View>
             </View>
         </Screen>
@@ -252,15 +255,16 @@ const styles = StyleSheet.create({
     },
     page: {
         flex: 1,
-        paddingHorizontal: layout.screenGutter,
+        paddingHorizontal: space.xl,
         gap: space.md,
     },
     bottom: {
-        paddingHorizontal: layout.screenGutter,
+        paddingHorizontal: space.xl,
         paddingBottom: space.xl,
-        gap: space.lg,
+        gap: space.md,
     },
     bottomCompact: {
+        paddingHorizontal: layout.screenGutter,
         paddingBottom: PLAYER_COMPACT_BOTTOM,
         gap: space.md,
     },

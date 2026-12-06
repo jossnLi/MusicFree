@@ -16,7 +16,7 @@ import { useT } from '@/i18n';
 import { PLAYER_COMPACT_NAV_HEIGHT, PLAYER_NAV_HEIGHT } from '../lib/layout';
 import { type NowPlayingMode } from '../lib/mode';
 
-import { NOW_PLAYING_TOOLS_MENU } from './NowPlayingToolsMenu';
+import { NOW_PLAYING_MORE_BUTTON } from './NowPlayingToolsMenu';
 
 interface NowPlayingNavProps {
     /** 当前视图模式（页面持有） */
@@ -51,7 +51,7 @@ export const NowPlayingNav = memo(function NowPlayingNavBase({
     showModeSwitch = true,
     rowStyle,
     compact = false,
-    trailing = NOW_PLAYING_TOOLS_MENU,
+    trailing = NOW_PLAYING_MORE_BUTTON,
     leading,
     middle,
     sourceLabel,
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         /** 两端是贴边图标按钮，外推后图标本体与页面内容线对齐 */
-        paddingHorizontal: iconButtonEdgeInset(layout.screenGutter),
+        paddingHorizontal: iconButtonEdgeInset(space.xl),
     },
     navCompact: {
         height: PLAYER_COMPACT_NAV_HEIGHT,

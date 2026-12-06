@@ -44,11 +44,28 @@ import type { ActionSheetItem } from '@/widgets/overlays/ActionSheetPanel';
  */
 export const NOW_PLAYING_TOOLS_MENU = <NowPlayingToolsMenuElement />;
 
-function NowPlayingToolsMenuElement() {
-    return <NowPlayingToolsMenu />;
+/**
+ * 只有「更多」一键的版本：竖屏全文版把收藏放进了大封面下的动作行，
+ * 顶栏再放一个心形就是同一个动作出现两次，故这里只留 ⋮
+ */
+export const NOW_PLAYING_MORE_BUTTON = (
+    <NowPlayingToolsMenuElement variant="more" />
+);
+
+function NowPlayingToolsMenuElement({
+    variant,
+}: {
+    variant?: 'pair' | 'more';
+}) {
+    return <NowPlayingToolsMenu variant={variant} />;
 }
 
-export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
+export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase({
+    variant = 'pair',
+}: {
+    /** pair = 收藏 + 更多（短窗口）；more = 只有更多（竖屏） */
+    variant?: 'pair' | 'more';
+}) {
     const t = useT();
     const navigation = useNavigation();
     // 歌曲侧判据与竖屏封面工具行共用一份（见 hooks/useNowPlayingSongTools）
@@ -222,15 +239,17 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
     ]);
 
     return (
-        <View style={styles.row}>
+        <View style={variant === 'more' ? styles.moreRow : styles.row}>
             {/* checked 才有 toggle 语义：读屏据此报「已选中」，与竖屏工具行口径一致 */}
-            <IconButton
-                icon={isFavorited ? 'heart-filled' : 'heart'}
-                tone={isFavorited ? 'primary' : 'text'}
-                checked={isFavorited}
-                accessibilityLabel={t('musicDetail.tools.favorite')}
-                onPress={toggleFavorite}
-            />
+            {variant === 'pair' ? (
+                <IconButton
+                    icon={isFavorited ? 'heart-filled' : 'heart'}
+                    tone={isFavorited ? 'primary' : 'text'}
+                    checked={isFavorited}
+                    accessibilityLabel={t('musicDetail.tools.favorite')}
+                    onPress={toggleFavorite}
+                />
+            ) : null}
             {/* 不加 edgeAlign：顶栏容器已按贴边图标收过内距，两处补偿会叠成 8dp 越界 */}
             <IconButton
                 icon="ellipsis-vertical"
@@ -251,5 +270,11 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'flex-end',
         gap: space.xs,
+    },
+    // 只有 ⋮ 时宽度就是那一个命中壳，顶栏中段才落回屏幕中心
+    moreRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
     },
 });
