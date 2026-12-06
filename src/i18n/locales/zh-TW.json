@@ -591,6 +591,11 @@
     "search": {
         "prompt": "搜尋歌曲、專輯、歌手或歌單",
         "history": "搜尋紀錄",
+        "frequentArtists": "常聽歌手",
+        "recentPlayed": "最近播放",
+        "clearHistory": "清空",
+        "emptyHint": "想找什麼？",
+        "emptyHintDesc": "歌曲、專輯、歌手、歌單，一個輸入框都能找",
         "sources": "來源",
         "noResults": "沒有找到相關結果",
         "resultCount": {
@@ -605,6 +610,7 @@
         "a11y": {
             "searchField": "搜尋輸入框",
             "searchHistory": "搜尋紀錄 {query}",
+            "searchArtist": "搜尋歌手 {artist}",
             "removeSearchHistory": "刪除搜尋紀錄「{query}」"
         }
     },

@@ -627,6 +627,11 @@
     "search": {
         "prompt": "Search songs, albums, artists, or playlists",
         "history": "Search history",
+        "frequentArtists": "Frequent artists",
+        "recentPlayed": "Recently played",
+        "clearHistory": "Clear",
+        "emptyHint": "Looking for something?",
+        "emptyHintDesc": "Songs, albums, artists and playlists — one field finds them all",
         "sources": "Sources",
         "noResults": "No results found",
         "resultCount": {
@@ -642,6 +647,7 @@
         "a11y": {
             "searchField": "Search field",
             "searchHistory": "Search history {query}",
+            "searchArtist": "Search artist {artist}",
             "removeSearchHistory": "Remove “{query}” from search history"
         }
     },

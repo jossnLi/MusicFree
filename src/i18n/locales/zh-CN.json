@@ -591,6 +591,11 @@
     "search": {
         "prompt": "搜索歌曲、专辑、歌手或歌单",
         "history": "搜索历史",
+        "frequentArtists": "常听歌手",
+        "recentPlayed": "最近播放",
+        "clearHistory": "清空",
+        "emptyHint": "找点什么？",
+        "emptyHintDesc": "歌曲、专辑、歌手、歌单，一个输入框都能找",
         "sources": "来源",
         "noResults": "没有找到相关结果",
         "resultCount": {
@@ -605,6 +610,7 @@
         "a11y": {
             "searchField": "搜索输入框",
             "searchHistory": "搜索历史 {query}",
+            "searchArtist": "搜索歌手 {artist}",
             "removeSearchHistory": "删除搜索记录「{query}」"
         }
     },
