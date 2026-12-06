@@ -19,7 +19,6 @@ import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
 import { claim } from '@/infra/stash';
 import { mediaKey } from '@/utils/media';
-import { MusicBar } from '@/widgets/MusicBar';
 import { MusicRow } from '@/widgets/MusicRow';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 
@@ -161,7 +160,6 @@ export default function SearchInListScreen() {
                     ) : null}
                 </View>
             </PaperPane>
-            <MusicBar />
         </Screen>
     );
 }

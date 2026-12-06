@@ -11,7 +11,6 @@ import { chromeIsDarkAtom } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
 import { claim } from '@/infra/stash';
-import { MusicBar } from '@/widgets/MusicBar';
 
 import { ArtistWorksScaffold } from './components/ArtistWorksScaffold';
 import { useArtistDetailSource } from './hooks/useArtistDetailSource';
@@ -44,14 +43,13 @@ export default function ArtistDetailScreen() {
 
     // 本屏全程自管 StatusBar：ready 由 scaffold 的 ImmersiveAppBar 渲染，边界态由 StaticFrame 渲染
     return (
-        <Screen edges={[]} statusBar={false}>
+        <Screen edges={['bottom']} statusBar={false}>
             {/* key=ticket：同屏换歌手时重挂内容子树，随之重置 tab 选择 / album 探测等本地态 */}
             <ArtistDetailContent
                 key={ticket}
                 item={matched?.item}
                 pending={!matched}
             />
-            <MusicBar />
         </Screen>
     );
 }

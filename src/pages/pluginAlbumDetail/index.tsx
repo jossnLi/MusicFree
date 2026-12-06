@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 
 import { Screen } from '@/components/layout/Screen';
 import { claim } from '@/infra/stash';
-import { MusicBar } from '@/widgets/MusicBar';
 import { MusicCollectionDetail } from '@/widgets/musicCollectionDetail/MusicCollectionDetail';
 
 import { usePluginAlbumSource } from './hooks/usePluginAlbumSource';
@@ -35,11 +34,10 @@ export default function PluginAlbumDetailScreen() {
     // 尚未领取当前 ticket = pending（按 loading）；领取后 item 仍缺失才是 error
     const matched = claimed?.ticket === ticket ? claimed : undefined;
     const source = usePluginAlbumSource(matched?.item, !matched);
-    // edges 空：top 由 ImmersiveAppBar 独占（封面沉浸伸到状态栏下）；bottom 交给 MusicBar
+    // edges 只留 bottom：top 由 ImmersiveAppBar 独占（封面沉浸到状态栏下）；栈页不挂播放条，底部安全区由 Screen 承接
     return (
-        <Screen edges={[]} statusBar={false}>
+        <Screen edges={['bottom']} statusBar={false}>
             <MusicCollectionDetail source={source} />
-            <MusicBar />
         </Screen>
     );
 }

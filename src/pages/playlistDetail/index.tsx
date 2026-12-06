@@ -1,7 +1,6 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
 
 import { Screen } from '@/components/layout/Screen';
-import { MusicBar } from '@/widgets/MusicBar';
 import { MusicCollectionDetail } from '@/widgets/musicCollectionDetail/MusicCollectionDetail';
 
 import { useLocalPlaylistSource } from './hooks/useLocalPlaylistSource';
@@ -19,11 +18,10 @@ export default function PlaylistDetailScreen() {
             >
         >();
     const source = useLocalPlaylistSource(route.params.id);
-    // edges 空：top 由 ImmersiveAppBar 独占（封面沉浸伸到状态栏下）；bottom 交给 MusicBar（在流内自承接安全区，缺席时由列表底部 padding 兜底）
+    // edges 只留 bottom：top 由 ImmersiveAppBar 独占（封面沉浸到状态栏下）；栈页不挂播放条，底部安全区由 Screen 承接
     return (
-        <Screen edges={[]} statusBar={false}>
+        <Screen edges={['bottom']} statusBar={false}>
             <MusicCollectionDetail source={source} />
-            <MusicBar />
         </Screen>
     );
 }

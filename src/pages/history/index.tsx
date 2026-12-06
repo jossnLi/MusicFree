@@ -1,21 +1,18 @@
 import { useNavigation } from '@react-navigation/native';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { history, useHistory } from '@/core/history';
-import { useHasCurrentMusic } from '@/core/player';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useContentColumn } from '@/hooks/useContentColumn';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { mediaKey } from '@/utils/media';
-import { MusicBar } from '@/widgets/MusicBar';
 import { MusicRow } from '@/widgets/MusicRow';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
@@ -28,19 +25,13 @@ export default function HistoryScreen() {
     const t = useT();
     const back = useBackAction();
     const navigation = useNavigation();
-    const insets = useSafeAreaInsets();
-    const hasCurrent = useHasCurrentMusic();
     const items = useHistory();
 
-    // MusicBar 在场时它承接底部安全区；缺席时列表自让出，避免最后一条落进系统手势区
-    const listContentStyle = useMemo(
-        () => ({ paddingBottom: hasCurrent ? 0 : insets.bottom }),
-        [hasCurrent, insets.bottom],
-    );
     // 平板：行收进媒体行内容列（手机 undefined，contentContainerStyle 原样）
     const column = useContentColumn('list');
+    // 底部安全区由 Screen 承接（栈页不挂播放条）
     const baseContentStyle =
-        items.length === 0 ? styles.emptyContent : listContentStyle;
+        items.length === 0 ? styles.emptyContent : undefined;
     const contentContainerStyle = column
         ? [baseContentStyle, column]
         : baseContentStyle;
@@ -109,7 +100,7 @@ export default function HistoryScreen() {
     );
 
     return (
-        <Screen edges={[]}>
+        <Screen edges={['bottom']}>
             <AppBar
                 title={t('history.title')}
                 leading={back}
@@ -151,7 +142,6 @@ export default function HistoryScreen() {
                     contentContainerStyle={contentContainerStyle}
                 />
             </PaperPane>
-            <MusicBar />
         </Screen>
     );
 }

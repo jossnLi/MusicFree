@@ -11,7 +11,6 @@ import { Screen } from '@/components/layout/Screen';
 import { Input } from '@/components/ui/Input';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
-import { MusicBar } from '@/widgets/MusicBar';
 
 import { SearchHistorySection } from './components/SearchHistorySection';
 import { SearchResultsPane } from './components/SearchResultsPane';
@@ -84,7 +83,6 @@ export default function SearchPage() {
             ) : (
                 <SearchResultsPane query={submittedQuery} />
             )}
-            <MusicBar />
         </Screen>
     );
 }

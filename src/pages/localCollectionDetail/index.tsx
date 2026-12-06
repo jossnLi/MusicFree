@@ -1,7 +1,6 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
 
 import { Screen } from '@/components/layout/Screen';
-import { MusicBar } from '@/widgets/MusicBar';
 import { MusicCollectionDetail } from '@/widgets/musicCollectionDetail/MusicCollectionDetail';
 
 import { useLocalCollectionSource } from './hooks/useLocalCollectionSource';
@@ -18,7 +17,7 @@ export type LocalCollectionDetailParams = {
 
 /**
  * 本地集合详情：按 view + key 取该文件夹/专辑/歌手的曲目，复用通用 MusicCollectionDetail
- * edges 空 + statusBar 透明：封面头由 ImmersiveAppBar 独占顶部；底部交给 MusicBar
+ * edges 只留 bottom + statusBar 透明：封面头由 ImmersiveAppBar 独占顶部，底部安全区由 Screen 承接
  */
 export default function LocalCollectionDetailScreen() {
     const route =
@@ -32,9 +31,8 @@ export default function LocalCollectionDetailScreen() {
     const source = useLocalCollectionSource(view, collectionKey, title);
 
     return (
-        <Screen edges={[]} statusBar={false}>
+        <Screen edges={['bottom']} statusBar={false}>
             <MusicCollectionDetail source={source} />
-            <MusicBar />
         </Screen>
     );
 }
