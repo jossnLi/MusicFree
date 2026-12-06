@@ -18,7 +18,7 @@ export const layout = {
         lg: 48,
     },
     /** chip pill 高度（dp）：确定的地板高度，不足 hitTarget 的部分由 Chip 的 hitSlop 补齐 */
-    chipHeight: 34,
+    chipHeight: 40,
     /** 无障碍最小命中目标（dp）：IconButton 壳尺寸 + Button hitSlop 补偿基准 */
     hitTarget,
     /** 页面内容线（dp）：文字 / 封面 / 输入 / 卡片等实心内容到屏幕边的距离（= gutter.compact） */

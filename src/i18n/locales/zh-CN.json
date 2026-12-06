@@ -686,7 +686,7 @@
         "pluginUnavailable": "该插件暂时无法使用"
     },
     "history": {
-        "title": "最近播放",
+        "title": "播放历史",
         "clear": "清空",
         "batchManage": "批量管理",
         "clearAll": "清空播放记录",

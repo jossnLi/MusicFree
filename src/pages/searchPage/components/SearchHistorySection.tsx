@@ -41,7 +41,7 @@ export function SearchHistorySection({
     return (
         <View style={gutter ? [styles.root, gutter] : styles.root}>
             <View style={styles.header}>
-                <Text size="md" weight="bold">
+                <Text size="lg" weight="bold">
                     {t('search.history')}
                 </Text>
                 <Button
@@ -64,14 +64,11 @@ export function SearchHistorySection({
                         key={query}
                         label={query}
                         onPress={() => onPick(query)}
+                        // 设计稿的胶囊面只留文字：删除走长按（读屏仍给出显式名称）
+                        onLongPress={() => removeSearchHistory(query)}
                         accessibilityLabel={t('search.a11y.searchHistory', {
                             query,
                         })}
-                        onRemove={() => removeSearchHistory(query)}
-                        removeAccessibilityLabel={t(
-                            'search.a11y.removeSearchHistory',
-                            { query },
-                        )}
                     />
                 ))}
             </ScrollView>

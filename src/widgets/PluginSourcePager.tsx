@@ -127,7 +127,7 @@ function SourceTabBar({
                         ]}
                     >
                         <Text
-                            size="sm"
+                            size="md"
                             weight={selected ? 'medium' : 'regular'}
                             numberOfLines={1}
                             color={selected ? 'background' : 'text'}
@@ -146,8 +146,11 @@ interface PluginSourcePagerProps {
     methods: readonly PluginMethodName[];
     /** 方法集之外的源资格（可选；须为稳定引用） */
     filter?: (plugin: Plugin) => boolean;
-    /** 渲染单个源的内容（该源自持数据 / 状态；每源一个 scene 实例，切回恢复） */
-    renderSource: (plugin: Plugin) => ReactNode;
+    /**
+     * 渲染单个源的内容（该源自持数据 / 状态；每源一个 scene 实例，切回恢复）
+     * `active` 表示该源是否是当前可见页：外层的「页级摘要」只应由可见源回填
+     */
+    renderSource: (plugin: Plugin, active: boolean) => ReactNode;
 }
 
 /**
@@ -207,9 +210,10 @@ export function PluginSourcePager({
     const renderScene = useCallback(
         ({ route }: SceneRendererProps & { route: SourceRoute }) => {
             const plugin = sourceByPlatform.get(route.key);
-            return plugin ? renderSource(plugin) : null;
+            const active = route.key === routes[index]?.key;
+            return plugin ? renderSource(plugin, active) : null;
         },
-        [sourceByPlatform, renderSource],
+        [sourceByPlatform, renderSource, routes, index],
     );
 
     const renderTabBar = useCallback(
@@ -273,7 +277,7 @@ const styles = StyleSheet.create({
         paddingBottom: space.sm,
     },
     pill: {
-        height: 34,
+        height: 40,
         paddingHorizontal: space.lg,
         borderRadius: radius.full,
         borderWidth: StyleSheet.hairlineWidth * 2,

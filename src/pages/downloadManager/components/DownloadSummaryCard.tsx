@@ -64,7 +64,7 @@ export function DownloadSummaryCard({
         <View style={[styles.card, cardSurface]}>
             <View style={styles.top}>
                 <View style={styles.numbers}>
-                    <Text size="xl" weight="bold" numberOfLines={1}>
+                    <Text size="2xl" weight="bold" numberOfLines={1}>
                         {percent}
                     </Text>
                     <Text

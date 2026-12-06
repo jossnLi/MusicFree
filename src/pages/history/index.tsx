@@ -8,10 +8,8 @@ import { AppBar } from '@/components/layout/AppBar';
 import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
-import { Text } from '@/components/ui/Text';
 import { history, useHistory } from '@/core/history';
 import { useHasCurrentMusic } from '@/core/player';
-import { space } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useContentColumn } from '@/hooks/useContentColumn';
 import { useT } from '@/i18n';
@@ -116,6 +114,11 @@ export default function HistoryScreen() {
                 title={t('history.title')}
                 leading={back}
                 contentWidth="list"
+                subtitle={
+                    items.length > 0
+                        ? t('media.songCount', { count: items.length })
+                        : undefined
+                }
                 actions={
                     items.length > 0
                         ? [
@@ -138,19 +141,6 @@ export default function HistoryScreen() {
                     keyExtractor={mediaKey}
                     renderItem={renderItem}
                     itemLayoutAnimation={LinearTransition}
-                    ListHeaderComponent={
-                        items.length > 0 ? (
-                            <Text
-                                size="sm"
-                                color="textSecondary"
-                                style={styles.meta}
-                            >
-                                {t('media.songCount', {
-                                    count: items.length,
-                                })}
-                            </Text>
-                        ) : undefined
-                    }
                     ListEmptyComponent={
                         <ContentUnavailable
                             icon="history"
@@ -169,11 +159,6 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
     list: {
         flex: 1,
-    },
-    meta: {
-        paddingHorizontal: space.lg,
-        paddingTop: space.xs,
-        paddingBottom: space.sm,
     },
     // 空态占满内容区以便垂直居中
     empty: {

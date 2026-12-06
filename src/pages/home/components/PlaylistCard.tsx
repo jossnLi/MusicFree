@@ -51,13 +51,14 @@ export function PlaylistCard({
                 source={artwork}
                 fallbackIcon={fallbackIcon}
                 size={width}
-                radius={radius.xl}
+                // 与首页其余封面同档圆角（20）：16 在大网格里会显小气
+                radius={radius['2xl']}
             />
             <View style={styles.text}>
                 <Text size="md" weight="medium" numberOfLines={1}>
                     {title}
                 </Text>
-                <Text size="xs" color="textSecondary" numberOfLines={1}>
+                <Text size="sm" color="textSecondary" numberOfLines={1}>
                     {subtitle}
                 </Text>
             </View>

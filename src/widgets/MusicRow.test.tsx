@@ -8,9 +8,8 @@ import { MusicRow } from './MusicRow';
 
 import type { MusicItem } from '@/types';
 
-jest.mock('@/components/ui/Box', () => ({ Box: 'Box' }));
 jest.mock('@/components/ui/Icon', () => ({ Icon: 'Icon' }));
-jest.mock('@/components/ui/IconButton', () => ({ IconButton: 'IconButton' }));
+jest.mock('@/components/ui/MediaCover', () => ({ MediaCover: 'MediaCover' }));
 // 行容器把各槽位原样渲染出来，才能核到槽位里的宿主
 jest.mock('@/components/ui/ListItem', () => {
     const { createElement } = jest.requireActual('react');
@@ -18,7 +17,10 @@ jest.mock('@/components/ui/ListItem', () => {
         ListItem: (props: Record<string, unknown>) =>
             createElement(
                 'ListItem',
-                { accessibilityLabel: props.accessibilityLabel },
+                {
+                    accessibilityLabel: props.accessibilityLabel,
+                    onLongPress: props.onLongPress,
+                },
                 props.leading,
                 props.title,
                 props.subtitle,
@@ -26,14 +28,16 @@ jest.mock('@/components/ui/ListItem', () => {
             ),
     };
 });
-jest.mock('@/components/ui/Tag', () => ({ Tag: 'Tag' }));
 jest.mock('@/components/ui/Text', () => ({ Text: 'Text' }));
 jest.mock('@/core/mediaMeta', () => ({ useHasLocalFile: () => false }));
 jest.mock('@/core/player', () => ({
     player: { play: jest.fn(() => Promise.resolve()) },
     useIsCurrentMusic: () => false,
 }));
-jest.mock('@/design', () => ({ space: { xl: 24, lg: 16 } }));
+jest.mock('@/design', () => ({
+    radius: { lg: 12 },
+    space: { md: 12, xl: 24, lg: 16 },
+}));
 jest.mock('@/i18n', () => ({
     useT: () => (key: string, params?: Record<string, unknown>) =>
         `${key}${params ? JSON.stringify(params) : ''}`,
@@ -60,13 +64,13 @@ it('标题 / 歌手 / 专辑为非字符串时不崩溃并回落', () => {
         .findAllByType('Text' as never)
         .map(node => node.props.children);
     expect(texts).toEqual(['media.unknownTitle', 'media.unknownArtist']);
+    // 长按是行内唯一的条目操作入口（不再挂 ⋮），必须真的接到 onMore
     expect(
-        renderer.root.findByType('IconButton' as never).props
-            .accessibilityLabel,
-    ).toBe('musicRow.a11y.more{"title":"media.unknownTitle"}');
+        typeof renderer.root.findByType('ListItem' as never).props.onLongPress,
+    ).toBe('function');
 });
 
-it('有效字段去空白后展示，副标题按「歌手 - 专辑」拼', () => {
+it('有效字段去空白后展示，副标题按「歌手 · 专辑」拼', () => {
     const item = {
         platform: 'p',
         id: '1',
@@ -78,5 +82,5 @@ it('有效字段去空白后展示，副标题按「歌手 - 专辑」拼', () =
     const texts = renderer.root
         .findAllByType('Text' as never)
         .map(node => node.props.children);
-    expect(texts).toEqual(['歌', '手 - 专']);
+    expect(texts).toEqual(['歌', '手 · 专']);
 });

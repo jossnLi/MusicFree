@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,7 +32,6 @@ const RANK_CELL_IDEAL = 111;
 const HERO_HEIGHT = 190;
 
 type Row =
-    | { key: string; type: 'meta'; count: number }
     | { key: string; type: 'hero'; item: PlaylistItemBase; kicker: string }
     | { key: string; type: 'section'; title: string }
     | {
@@ -119,8 +118,18 @@ function RankCell({
  * 用与详情页同一张封面撑满，右下角一枚播放键直达。
  * 网格三列、名次全源连续编号（01…N），换源重新从 01 开始。
  */
-export function TopListSourceView({ plugin }: { plugin: Plugin }) {
+export function TopListSourceView({
+    plugin,
+    active = true,
+    onCountChange,
+}: {
+    plugin: Plugin;
+    /** 本源是否为当前可见页：只有可见源才回填页头摘要 */
+    active?: boolean;
+    onCountChange?: (count: number | null) => void;
+}) {
     const t = useT();
+    const colors = useColors();
     const navigation = useNavigation();
     const insets = useSafeAreaInsets();
     const hasCurrent = useHasCurrentMusic();
@@ -129,6 +138,21 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
         RANK_CELL_IDEAL,
         3,
     );
+
+    // 榜单总数：页头那行「共 N 个榜」与列表同源，避免两处各算一遍
+    const total = useMemo(
+        () =>
+            (data ?? []).reduce(
+                (sum, group) => sum + (group.data ?? []).filter(Boolean).length,
+                0,
+            ),
+        [data],
+    );
+    useEffect(() => {
+        if (active) {
+            onCountChange?.(total > 0 ? total : null);
+        }
+    }, [active, total, onCountChange]);
 
     const rows = useMemo<Row[]>(() => {
         const groups = (data ?? [])
@@ -141,9 +165,6 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
             return [];
         }
         const out: Row[] = [];
-        const total = groups.reduce((sum, g) => sum + g.items.length, 0);
-        out.push({ key: 'meta', type: 'meta', count: total });
-
         const first = groups[0];
         const hero = first?.items[0];
         if (hero) {
@@ -197,16 +218,6 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
     const renderItem = useCallback(
         ({ item }: { item: Row }) => {
             switch (item.type) {
-                case 'meta':
-                    return (
-                        <Text
-                            size="sm"
-                            color="textSecondary"
-                            style={styles.meta}
-                        >
-                            {t('topList.summary', { count: item.count })}
-                        </Text>
-                    );
                 case 'hero': {
                     const title =
                         firstNonBlank(item.item.title) ??
@@ -229,13 +240,14 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
                                 <Text
                                     size="xs"
                                     weight="bold"
-                                    color="primary"
+                                    color="onPrimary"
                                     numberOfLines={1}
+                                    style={styles.heroKicker}
                                 >
                                     {item.kicker}
                                 </Text>
                                 <Text
-                                    size="xl"
+                                    size="2xl"
                                     weight="bold"
                                     color="onPrimary"
                                     numberOfLines={2}
@@ -254,14 +266,19 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
                                     </Text>
                                 ) : null}
                             </View>
-                            <View style={styles.heroPlay}>
+                            <View
+                                style={[
+                                    styles.heroPlay,
+                                    { backgroundColor: colors.primary },
+                                ]}
+                            >
                                 <Icon
                                     name="play"
                                     size={20}
                                     color="onPrimary"
                                     strokeWidth={2.4}
                                 />
-                            </View>
+                            </View>{' '}
                         </Pressable>
                     );
                 }
@@ -288,7 +305,7 @@ export function TopListSourceView({ plugin }: { plugin: Plugin }) {
                     );
             }
         },
-        [t, columns, openTopList],
+        [t, columns, openTopList, colors.primary],
     );
 
     let content;
@@ -346,7 +363,7 @@ const styles = StyleSheet.create({
     },
     hero: {
         height: HERO_HEIGHT,
-        marginHorizontal: space.md,
+        marginHorizontal: layout.screenGutter,
         marginBottom: space.xs,
         borderRadius: radius['2xl'],
         overflow: 'hidden',
@@ -365,6 +382,10 @@ const styles = StyleSheet.create({
     heroTitle: {
         letterSpacing: -0.3,
     },
+    heroKicker: {
+        opacity: 0.72,
+        marginBottom: 2,
+    },
     heroDesc: {
         opacity: 0.82,
     },
@@ -377,7 +398,6 @@ const styles = StyleSheet.create({
         borderRadius: radius.full,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: 'rgba(0,0,0,0.34)',
     },
     gridRow: {
         flexDirection: 'row',
@@ -393,7 +413,7 @@ const styles = StyleSheet.create({
     },
     coverBox: {
         aspectRatio: 1,
-        borderRadius: radius.xl,
+        borderRadius: radius['2xl'],
         overflow: 'hidden',
     },
     badge: {

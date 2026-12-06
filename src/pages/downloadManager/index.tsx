@@ -69,12 +69,9 @@ export default function DownloadManagerScreen() {
 
     const rows = useMemo<Row[]>(() => {
         const out: Row[] = [{ key: 'summary', type: 'summary' }];
+        // 进行中 / 等待中不再各自加一行小标题（与设计稿一致）：总览卡的百分比已经说明「在动」，
+        // 排队卡用置灰 + 队列名次自证身份；失败与已完成仍保留标题，因为它们要跟上面的卡分开读
         if (moving.length > 0) {
-            out.push({
-                key: 'section-active',
-                type: 'section',
-                title: t('downloadManager.section.active'),
-            });
             // 有队列时排队名次从 1 起，与「队列第 N」的说法对齐
             moving.forEach((record, index) =>
                 out.push({
@@ -87,11 +84,6 @@ export default function DownloadManagerScreen() {
             );
         }
         if (queued.length > 0) {
-            out.push({
-                key: 'section-queued',
-                type: 'section',
-                title: t('downloadManager.section.queued'),
-            });
             queued.forEach((record, index) =>
                 out.push({
                     key: `queued-${record.mediaKey}`,

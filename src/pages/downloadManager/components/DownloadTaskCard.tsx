@@ -15,7 +15,7 @@ import {
     useDownloadPendingPhase,
     useDownloadProgress,
 } from '@/core/download';
-import { layout, radius, space, useColors } from '@/design';
+import { elevation, layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import { colord } from '@/utils/color';
 import { formatFileSize } from '@/utils/number';
@@ -44,7 +44,6 @@ export function DownloadTaskCard({
     const pendingPhase = useDownloadPendingPhase(record.mediaKey, record.state);
     const { item } = record;
     const title = firstNonBlank(item.title) ?? t('media.unknownTitle');
-    const artist = firstNonBlank(item.artist) ?? t('media.unknownArtist');
 
     const downloading = record.state === 'downloading';
     const ratio =
@@ -109,6 +108,7 @@ export function DownloadTaskCard({
                 }
                 fallbackIcon="disc-3"
                 size={COVER_SIZE}
+                radius={radius.lg}
             />
             <View style={styles.body}>
                 <Text
@@ -120,7 +120,14 @@ export function DownloadTaskCard({
                     {title}
                 </Text>
                 <Text size="sm" color="textSecondary" numberOfLines={1}>
-                    {queued ? `${subtitle} · ${artist}` : subtitle}
+                    {queued
+                        ? queuePosition !== undefined
+                            ? `${subtitle} · ${t(
+                                  'downloadManager.queuePosition',
+                                  { position: queuePosition },
+                              )}`
+                            : subtitle
+                        : subtitle}
                 </Text>
                 {downloading ? (
                     <View style={styles.track}>
@@ -136,35 +143,26 @@ export function DownloadTaskCard({
                 ) : null}
             </View>
             {queued ? (
-                <>
-                    <Text size="sm" color="textDisabled" numberOfLines={1}>
-                        {queuePosition !== undefined
-                            ? t('downloadManager.queuePosition', {
-                                  position: queuePosition,
-                              })
-                            : t('downloadManager.status.queued')}
-                    </Text>
-                    <Pressable
-                        onPress={() =>
-                            download.cancel({
-                                platform: item.platform,
-                                id: item.id,
-                            })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={t('downloadManager.a11y.cancel', {
-                            title,
-                        })}
-                        hitSlop={space.sm}
-                    >
-                        <Icon
-                            name="x"
-                            size={16}
-                            color="textDisabled"
-                            strokeWidth={2.4}
-                        />
-                    </Pressable>
-                </>
+                <Pressable
+                    onPress={() =>
+                        download.cancel({
+                            platform: item.platform,
+                            id: item.id,
+                        })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={t('downloadManager.a11y.cancel', {
+                        title,
+                    })}
+                    hitSlop={space.sm}
+                >
+                    <Icon
+                        name="x"
+                        size={16}
+                        color="textDisabled"
+                        strokeWidth={2.4}
+                    />
+                </Pressable>
             ) : (
                 <PrimaryAction record={record} title={title} />
             )}
@@ -217,10 +215,8 @@ function PrimaryAction({
             accessibilityLabel={action.label}
             style={({ pressed }) => [
                 styles.action,
-                {
-                    backgroundColor: colors.surfaceVariant,
-                    opacity: pressed ? 0.7 : 1,
-                },
+                // 白底圆钮压在卡片上：靠高程而不是灰底区分可点（设计稿是白圆 + 柔影）
+                { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 },
             ]}
         >
             <Icon name={action.icon} size={16} color="text" strokeWidth={2.4} />
@@ -258,10 +254,11 @@ const styles = StyleSheet.create({
         marginTop: space.xs,
     },
     action: {
-        width: 36,
-        height: 36,
+        width: 40,
+        height: 40,
         borderRadius: radius.full,
         alignItems: 'center',
         justifyContent: 'center',
+        ...elevation.sm,
     },
 });

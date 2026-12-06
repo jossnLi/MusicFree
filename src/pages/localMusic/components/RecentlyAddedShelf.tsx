@@ -17,8 +17,8 @@ import { firstNonBlank } from '@/utils/text';
 
 import type { MusicItem } from '@/types';
 
-/** 货架项宽（dp）：三张刚好占满 390 的内容列，第四张露出一截暗示可滑 */
-const ITEM_WIDTH = 110;
+/** 货架项宽（dp）：三张加两个 16 间距刚好占满 390 的内容列，第四张露出一截暗示可滑 */
+const ITEM_WIDTH = 106;
 
 export function RecentlyAddedShelf({
     musicList,
@@ -65,7 +65,7 @@ export function RecentlyAddedShelf({
                             }
                             fallbackIcon="disc-3"
                             size={ITEM_WIDTH}
-                            radius={radius.xl}
+                            radius={radius['2xl']}
                         />
                         <Text size="sm" numberOfLines={1}>
                             {title}
@@ -79,7 +79,7 @@ export function RecentlyAddedShelf({
 
 const styles = StyleSheet.create({
     track: {
-        gap: space.md - space.xs,
+        gap: space.lg,
         paddingHorizontal: layout.screenGutter,
         paddingBottom: space.xs,
     },

@@ -724,7 +724,7 @@
         "pluginUnavailable": "This plugin is unavailable"
     },
     "history": {
-        "title": "Recently played",
+        "title": "Play history",
         "clear": "Clear",
         "batchManage": "Batch manage",
         "clearAll": "Clear listening history",

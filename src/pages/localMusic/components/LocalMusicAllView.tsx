@@ -1,41 +1,29 @@
-import { useNavigation } from '@react-navigation/native';
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconButton } from '@/components/ui/IconButton';
 import { MediaList } from '@/components/ui/MediaList';
 import { paneRowStyleFor } from '@/components/ui/mediaListLayout';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { localMusic, useLocalMusicList, useLocalSort } from '@/core/localMusic';
+import { localMusic, useLocalMusicList } from '@/core/localMusic';
 import { player } from '@/core/player';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { mediaKey } from '@/utils/media';
 import { useCurrentMusicKey } from '@/widgets/hooks/useCurrentMusicKey';
 import { MusicRow } from '@/widgets/MusicRow';
-import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPanel';
 
 import { useLibraryInPane } from '../hooks/useLibraryInPane';
 
 import { RecentlyAddedShelf } from './RecentlyAddedShelf';
 
-import type { LocalSortBy } from '@/core/localMusic';
 import type { MusicItem } from '@/types';
 
-/** 排序字段展示顺序（与 core 解耦） */
-const SORT_BYS: readonly LocalSortBy[] = [
-    'title',
-    'artist',
-    'addedAt',
-    'duration',
-];
-
 /**
- * 「全部」曲目视图：PlayAllBar（全部播放·N首 + 排序 + 多选）+ 曲目列表
+ * 「全部」曲目视图：最近添加货架 + 全部歌曲列表
+ * 排序 / 多选 / 重扫 / 清空统一收在顶栏 ⋮ 里（与设计稿一致：小标题右侧不再挂图标）
  * 扫描进度不在此内嵌——重扫走全屏进度覆盖（LocalMusicLibrary 编排），本视图只管列表浏览
- * 加入歌单走单曲菜单；播放模式（顺序 / 随机）由用户在播放器页切换
  */
 export function LocalMusicAllView() {
     const currentKey = useCurrentMusicKey();
@@ -44,10 +32,8 @@ export function LocalMusicAllView() {
     const layoutClass = useLayoutClass();
     const paneRowStyle = paneRowStyleFor(layoutClass);
     const t = useT();
-    const navigation = useNavigation();
     const insets = useSafeAreaInsets();
     const musicList = useLocalMusicList();
-    const sort = useLocalSort();
 
     const listContentStyle = useMemo(
         () => ({ paddingBottom: insets.bottom }),
@@ -60,29 +46,6 @@ export function LocalMusicAllView() {
         },
         [musicList],
     );
-    // 多选批量管理：走统一多选页，来源为本地库全量（快照读 + 即时写，见 pages/musicSelection）
-    const openMultiSelect = useCallback(() => {
-        if (musicList.length === 0) {
-            return;
-        }
-        navigation.navigate('MusicSelection', { kind: 'localLibrary' });
-    }, [musicList, navigation]);
-    const pickSort = useCallback(() => {
-        showActionSheetPanel({
-            title: t('media.sort'),
-            items: SORT_BYS.flatMap(by =>
-                [false, true].map(desc => ({
-                    label: t(
-                        `media.sortOption.${
-                            desc ? (`${by}Desc` as const) : by
-                        }`,
-                    ),
-                    selected: sort.by === by && sort.desc === desc,
-                    onPress: () => localMusic.setSort({ by, desc }),
-                })),
-            ),
-        });
-    }, [sort, t]);
 
     const openItemMenu = useCallback((item: MusicItem) => {
         showMusicItemOptionsPanel({ item, source: { kind: 'localLibrary' } });
@@ -105,27 +68,8 @@ export function LocalMusicAllView() {
      *
      * 分栏时 header 不经行容器，得自己用 paneRowStyleFor 对齐到与行同一内容列
      * （否则右区够宽时小标题与歌曲行外缘每侧差 32dp）；单列由 MediaList 的行容器兜住。
-     * 播放全部 / 排序 / 多选这三项原在工具条上，改成「全部歌曲」右侧的两个图标动作：
-     * 播放全部由首行点击承担（点哪首就从哪首起播），排序与多选仍常驻、仍是一击可达。
+     * 排序 / 多选已收进顶栏 ⋮，小标题右侧留白，与设计稿一致。
      */
-    const sectionActions = (
-        <View style={styles.sectionActions}>
-            <IconButton
-                icon="arrow-up-down"
-                size="sm"
-                tone="textSecondary"
-                onPress={pickSort}
-                accessibilityLabel={t('media.sort')}
-            />
-            <IconButton
-                icon="list-checks"
-                size="sm"
-                tone="textSecondary"
-                onPress={openMultiSelect}
-                accessibilityLabel={t('common.selectAll')}
-            />
-        </View>
-    );
     const header = (
         <View style={inPane ? paneRowStyle : undefined}>
             <SectionHeader
@@ -136,10 +80,7 @@ export function LocalMusicAllView() {
                 }
             />
             <RecentlyAddedShelf musicList={musicList} />
-            <SectionHeader
-                title={t('localMusic.allSongs')}
-                trailing={sectionActions}
-            />
+            <SectionHeader title={t('localMusic.allSongs')} />
         </View>
     );
 
@@ -162,10 +103,3 @@ export function LocalMusicAllView() {
         />
     );
 }
-
-const styles = StyleSheet.create({
-    sectionActions: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-});

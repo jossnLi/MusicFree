@@ -9,13 +9,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
-import { layout, radius, space, useColors } from '@/design';
+import { elevation, layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import { firstNonBlank } from '@/utils/text';
 
 import type { PlaylistItemBase } from '@/types';
 
-const COVER_SIZE = 76;
+const COVER_SIZE = 92;
 
 export function FeaturedPlaylistCard({
     item,
@@ -36,25 +36,26 @@ export function FeaturedPlaylistCard({
             onPress={() => onPress(item)}
             accessibilityRole="button"
             accessibilityLabel={title}
-            style={[
-                styles.card,
-                {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                },
-            ]}
+            style={[styles.card, { backgroundColor: colors.surface }]}
         >
             <MediaCover
                 source={firstNonBlank(item.artwork, item.coverImg)}
                 fallbackIcon="list-music"
                 size={COVER_SIZE}
-                radius={radius.lg}
+                radius={radius['2xl']}
             />
             <View style={styles.body}>
-                <Text size="xs" weight="bold" color="primary" numberOfLines={1}>
-                    {kicker}
-                </Text>
-                <Text size="md" weight="medium" numberOfLines={2}>
+                {kicker ? (
+                    <Text
+                        size="sm"
+                        weight="bold"
+                        color="primary"
+                        numberOfLines={1}
+                    >
+                        {kicker}
+                    </Text>
+                ) : null}
+                <Text size="xl" weight="bold" numberOfLines={2}>
                     {title}
                 </Text>
                 {subtitle ? (
@@ -79,12 +80,13 @@ const styles = StyleSheet.create({
     card: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.md,
+        gap: space.lg,
         marginHorizontal: layout.screenGutter,
-        marginTop: space.xs,
-        padding: space.md,
+        marginTop: space.sm,
+        marginBottom: space.sm,
+        padding: space.lg - space.xs,
         borderRadius: radius['2xl'],
-        borderWidth: StyleSheet.hairlineWidth * 2,
+        ...elevation.sm,
     },
     body: {
         flex: 1,

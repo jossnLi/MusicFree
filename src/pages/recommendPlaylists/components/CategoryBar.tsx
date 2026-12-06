@@ -122,8 +122,8 @@ const styles = StyleSheet.create({
     },
     /** 行末的「全部分类」：与胶囊同高，只一枚图标，不抢分类的宽度 */
     allEntry: {
-        width: 34,
-        height: 34,
+        width: 40,
+        height: 40,
         borderRadius: radius.full,
         borderWidth: StyleSheet.hairlineWidth * 2,
         alignItems: 'center',

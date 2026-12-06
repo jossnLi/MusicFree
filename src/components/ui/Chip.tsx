@@ -24,6 +24,11 @@ interface ChipProps {
     label: string;
     /** 按压回调；省略则为纯状态指示 pill（无按压 / hover 反馈） */
     onPress?: () => void;
+    /**
+     * 长按回调：把「删除 / 更多」这类低频动作藏进长按，
+     * 胶囊面只留文字（搜索历史、筛选项等设计稿不给 × 的地方）
+     */
+    onLongPress?: () => void;
     /** 同一胶囊内的独立删除操作 */
     onRemove?: () => void;
     /** 删除操作的无障碍名称 */
@@ -46,6 +51,7 @@ interface ChipProps {
 export function Chip({
     label,
     onPress,
+    onLongPress,
     selected,
     accessibilityLabel,
     accessibilityRole = 'button',
@@ -105,6 +111,7 @@ export function Chip({
         >
             <Pressable
                 onPress={onPress}
+                onLongPress={onLongPress}
                 onPressIn={handlePressIn}
                 onPressOut={handlePressOut}
                 onHoverIn={interactive ? activate : undefined}
@@ -116,7 +123,7 @@ export function Chip({
                 style={[styles.label, onRemove ? styles.removableLabel : null]}
             >
                 <Text
-                    size="sm"
+                    size="md"
                     weight={selected ? 'medium' : 'regular'}
                     color={selected ? 'background' : 'text'}
                     numberOfLines={1}
@@ -159,7 +166,7 @@ const styles = StyleSheet.create({
         alignSelf: 'stretch',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: space.sm,
+        paddingHorizontal: space.lg,
         paddingVertical: space.sm,
     },
     removableLabel: {
