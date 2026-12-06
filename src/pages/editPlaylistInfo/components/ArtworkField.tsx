@@ -1,17 +1,16 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
-import { radius, space } from '@/design';
+import { layout, opacity, radius, space } from '@/design';
 import { useT, type PlainKey } from '@/i18n';
 
 import type { ArtworkState } from '../hooks/useEditPlaylistDraft';
 import type { IconName } from '@/components/ui/icons.generated';
 
-const ARTWORK_SIZE = 128;
+const ARTWORK_SIZE = 120;
 
-// 呈现态 → 状态说明文案
+// 呈现态 → 状态说明文案；只在与设计稿的静态「更换 / 恢复」两链接不同的过渡态才展示
 const STATUS_TEXT = {
     custom: 'editPlaylistInfo.customArtwork',
     auto: 'editPlaylistInfo.autoArtwork',
@@ -31,7 +30,10 @@ interface ArtworkFieldProps {
     onRestoreAuto: () => void;
 }
 
-/** 封面编辑区：128 方图预览（持久 / 待保存四态）+ 状态说明 + 更换 / 恢复自动封面动作 */
+/**
+ * 封面编辑区（设计稿 91）：居中 120 方图 + 下方两个文字动作「更换封面 / 恢复自动封面」
+ * 待保存这类过渡态才补一行状态说明，常态两个链接已经把可选动作说全
+ */
 export function ArtworkField({
     previewUri,
     fallbackIcon,
@@ -42,6 +44,7 @@ export function ArtworkField({
     onRestoreAuto,
 }: ArtworkFieldProps) {
     const t = useT();
+    const pending = state === 'pendingImage' || state === 'pendingAuto';
     return (
         <View style={styles.field}>
             <View
@@ -57,38 +60,56 @@ export function ArtworkField({
                     source={previewUri}
                     fallbackIcon={fallbackIcon}
                     size={ARTWORK_SIZE}
-                    radius={radius.lg}
+                    radius={radius['2xl']}
                 />
             </View>
-            <Text size="sm" color="textSecondary" style={styles.status}>
-                {t(STATUS_TEXT[state])}
-            </Text>
             <View style={styles.actions}>
-                <Button
-                    variant="outline"
-                    tone="primary"
-                    onPress={onChangeArtwork}
+                <Pressable
+                    onPress={disabled ? undefined : onChangeArtwork}
                     disabled={disabled}
+                    accessibilityRole="button"
                     accessibilityLabel={t(
                         'editPlaylistInfo.a11y.changeArtwork',
                     )}
+                    accessibilityState={{ disabled }}
+                    hitSlop={space.sm}
+                    style={({ pressed }) => [
+                        styles.link,
+                        disabled ? styles.disabled : null,
+                        pressed ? styles.pressed : null,
+                    ]}
                 >
-                    {t('editPlaylistInfo.changeArtwork')}
-                </Button>
+                    <Text size="md" weight="medium" color="primary">
+                        {t('editPlaylistInfo.changeArtwork')}
+                    </Text>
+                </Pressable>
                 {canRestoreAuto ? (
-                    <Button
-                        variant="outline"
-                        tone="neutral"
-                        onPress={onRestoreAuto}
+                    <Pressable
+                        onPress={disabled ? undefined : onRestoreAuto}
                         disabled={disabled}
+                        accessibilityRole="button"
                         accessibilityLabel={t(
                             'editPlaylistInfo.a11y.restoreAutoArtwork',
                         )}
+                        accessibilityState={{ disabled }}
+                        hitSlop={space.sm}
+                        style={({ pressed }) => [
+                            styles.link,
+                            disabled ? styles.disabled : null,
+                            pressed ? styles.pressed : null,
+                        ]}
                     >
-                        {t('editPlaylistInfo.restoreAutoArtwork')}
-                    </Button>
+                        <Text size="md" color="textSecondary">
+                            {t('editPlaylistInfo.restoreAutoArtwork')}
+                        </Text>
+                    </Pressable>
                 ) : null}
             </View>
+            {pending ? (
+                <Text size="sm" color="textSecondary" style={styles.status}>
+                    {t(STATUS_TEXT[state])}
+                </Text>
+            ) : null}
         </View>
     );
 }
@@ -96,16 +117,28 @@ export function ArtworkField({
 const styles = StyleSheet.create({
     field: {
         alignItems: 'center',
-        gap: space.md,
         paddingHorizontal: space.lg,
-    },
-    status: {
-        textAlign: 'center',
     },
     actions: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'center',
-        gap: space.sm,
+        alignItems: 'center',
+        gap: space.xl,
+        marginTop: space.md,
+        minHeight: layout.hitTarget,
+    },
+    link: {
+        minHeight: layout.hitTarget,
+        justifyContent: 'center',
+    },
+    status: {
+        textAlign: 'center',
+    },
+    pressed: {
+        opacity: opacity.pressed,
+    },
+    disabled: {
+        opacity: opacity.disabled,
     },
 });

@@ -1119,6 +1119,7 @@
             "externalStorageNamed": "External storage {id}",
             "selectThisFolder": "Select this folder",
             "empty": "No subfolders",
+            "currentFolder": "Current: {name}",
             "a11y": {
                 "enterFolder": "Open folder {name}",
                 "currentFolder": "Current folder: {name}"

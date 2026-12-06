@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
-import { borderWidth, layout, radius, space, useColors } from '@/design';
+import { layout, radius, space } from '@/design';
 import { useT } from '@/i18n';
 import { firstNonBlank } from '@/utils/text';
 
@@ -14,13 +14,12 @@ const COVER_SIZE = 56;
 /** 评论页顶部的归属信息条：说明「在看哪首歌的评论」，不可点、不入焦点序列 */
 export function CommentsHeader({ item }: { item: MusicItem }) {
     const t = useT();
-    const colors = useColors();
     // 插件 DTO 不可信：展示字段非字符串 / 全空白一律当缺失
     const title = firstNonBlank(item.title) ?? t('media.unknownTitle');
     const artist = firstNonBlank(item.artist) ?? t('media.unknownArtist');
     return (
         <View
-            style={[styles.header, { borderBottomColor: colors.border }]}
+            style={styles.header}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
         >
@@ -28,10 +27,10 @@ export function CommentsHeader({ item }: { item: MusicItem }) {
                 source={item.artwork}
                 fallbackIcon="disc-3"
                 size={COVER_SIZE}
-                radius={radius.md}
+                radius={radius.lg}
             />
             <View style={styles.text}>
-                <Text size="md" weight="bold" numberOfLines={1}>
+                <Text size="lg" numberOfLines={1}>
                     {title}
                 </Text>
                 <Text size="sm" color="textSecondary" numberOfLines={1}>
@@ -48,8 +47,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: space.md,
         paddingHorizontal: layout.screenGutter,
-        paddingVertical: space.lg,
-        borderBottomWidth: borderWidth.hairline,
+        paddingVertical: space.md,
     },
     text: {
         flex: 1,

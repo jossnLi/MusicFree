@@ -11,9 +11,9 @@ import { formatCount, useT } from '@/i18n';
 
 import type { Comment } from '@/types';
 
-/** 头像直径：根评论 32，回复缩一档 */
-const AVATAR_SIZE = 32;
-const REPLY_AVATAR_SIZE = 24;
+/** 头像直径：根评论 44（设计稿 81），回复缩一档 */
+const AVATAR_SIZE = 44;
+const REPLY_AVATAR_SIZE = 28;
 /** 正文默认最多显示行数，超出才给「展开全文」 */
 const COLLAPSED_LINES = 6;
 /** 单条根评论下最多展示的回复条数：插件可能返回极多回复，超出的不在此页铺开 */
@@ -53,6 +53,7 @@ function CommentBody({
             <Text
                 size="sm"
                 weight="medium"
+                color="textSecondary"
                 numberOfLines={1}
                 accessibilityLabel={t(
                     isReply
@@ -63,6 +64,17 @@ function CommentBody({
             >
                 {comment.nickName}
             </Text>
+            {/* 时间 / 地区跟昵称贴在一起（设计稿 81：昵称下紧接一行灰字），正文仍在下面 */}
+            {meta ? (
+                <Text
+                    size="xs"
+                    color="textDisabled"
+                    numberOfLines={1}
+                    style={styles.time}
+                >
+                    {meta}
+                </Text>
+            ) : null}
             {/* 隐藏测量：不限行拿真实行数，每次布局都重算（旋转 / 字号变化后按钮随之出现或消失） */}
             <View
                 style={styles.measure}
@@ -83,9 +95,10 @@ function CommentBody({
                 </Text>
             </View>
             <Text
-                size="sm"
+                size="md"
                 lineHeight="relaxed"
                 numberOfLines={expanded ? undefined : COLLAPSED_LINES}
+                style={styles.text}
             >
                 {comment.comment}
             </Text>
@@ -105,36 +118,26 @@ function CommentBody({
                     </Text>
                 </Pressable>
             ) : null}
-            {meta || hasLike ? (
+            {hasLike ? (
                 <View style={styles.meta}>
-                    <Text
-                        size="xs"
-                        color="textSecondary"
-                        numberOfLines={1}
-                        style={styles.metaText}
+                    {/* 只读展示：协议无点赞能力，故不是按钮
+                        整块作单个无障碍元素，读屏报完整数字（而非紧凑写法） */}
+                    <View
+                        style={styles.like}
+                        accessible
+                        accessibilityLabel={t('musicComments.a11y.likes', {
+                            count: like,
+                        })}
                     >
-                        {meta}
-                    </Text>
-                    {hasLike ? (
-                        // 只读展示：协议无点赞能力，故不是按钮
-                        // 整块作单个无障碍元素，读屏报完整数字（而非紧凑写法）
-                        <View
-                            style={styles.like}
-                            accessible
-                            accessibilityLabel={t('musicComments.a11y.likes', {
-                                count: like,
-                            })}
-                        >
-                            <Icon
-                                name="heart"
-                                size={iconSize.xs}
-                                color="textSecondary"
-                            />
-                            <Text size="xs" color="textSecondary">
-                                {formatCount(like)}
-                            </Text>
-                        </View>
-                    ) : null}
+                        <Icon
+                            name="heart"
+                            size={iconSize.xs}
+                            color="textSecondary"
+                        />
+                        <Text size="xs" color="textSecondary">
+                            {formatCount(like)}
+                        </Text>
+                    </View>
                 </View>
             ) : null}
         </View>
@@ -248,6 +251,14 @@ const styles = StyleSheet.create({
     body: {
         flex: 1,
         gap: space.xs,
+    },
+    /** 时间行紧贴昵称，不再吃一份行距 */
+    time: {
+        marginTop: -space.xs,
+    },
+    /** 正文与昵称区之间留一口气，长评论读起来不黏 */
+    text: {
+        marginTop: space.xs,
     },
     // 不占布局的测量副本：绝对定位 + 透明，仅用于拿未截断的真实行数
     measure: {

@@ -7,17 +7,16 @@ import {
 } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
-import { Button } from '@/components/ui/Button';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Icon } from '@/components/ui/Icon';
 import { ListItem } from '@/components/ui/ListItem';
 import { Loading } from '@/components/ui/Loading';
 import { Text } from '@/components/ui/Text';
-import { borderWidth, space, useColors } from '@/design';
+import { opacity, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 
 import { DirectoryBreadcrumb } from './components/DirectoryBreadcrumb';
@@ -135,8 +134,25 @@ export default function DirectoryBrowserScreen() {
             const label = item.volume ? storageRootLabel(item, t) : item.name;
             return (
                 <ListItem
-                    leading={<Icon name="folder-open" color="textSecondary" />}
-                    title={<Text numberOfLines={1}>{label}</Text>}
+                    leading={
+                        <View
+                            style={[
+                                styles.folderTile,
+                                { backgroundColor: colors.primarySoft },
+                            ]}
+                        >
+                            <Icon
+                                name="folder-open"
+                                size="md"
+                                color="primary"
+                            />
+                        </View>
+                    }
+                    title={
+                        <Text size="lg" numberOfLines={1}>
+                            {label}
+                        </Text>
+                    }
                     subtitle={
                         currentPath === undefined ? (
                             <Text
@@ -148,6 +164,13 @@ export default function DirectoryBrowserScreen() {
                             </Text>
                         ) : undefined
                     }
+                    trailing={
+                        <Icon
+                            name="chevron-right"
+                            size="md"
+                            color="textDisabled"
+                        />
+                    }
                     onPress={() => enterFolder(item)}
                     accessibilityLabel={t(
                         'scanSettings.picker.a11y.enterFolder',
@@ -156,7 +179,7 @@ export default function DirectoryBrowserScreen() {
                 />
             );
         },
-        [currentPath, enterFolder, t],
+        [currentPath, enterFolder, t, colors.primarySoft],
     );
 
     const leading = {
@@ -186,34 +209,52 @@ export default function DirectoryBrowserScreen() {
                             style={styles.fill}
                         />
                     }
-                    contentContainerStyle={
+                    contentContainerStyle={[
+                        // 深色操作条是浮层：列表末尾自己让出它的高度，最后一行不被压住
+                        currentPath !== undefined ? styles.listWithBar : null,
                         dirs != null && dirs.length === 0
                             ? styles.emptyContent
-                            : undefined
-                    }
+                            : null,
+                    ]}
                 />
             )}
             {currentPath !== undefined ? (
-                <View
-                    style={[
-                        styles.applyBar,
-                        {
-                            borderTopColor: colors.border,
-                            backgroundColor: colors.surface,
-                        },
-                    ]}
-                >
-                    <Text
-                        size="sm"
-                        color="textSecondary"
-                        numberOfLines={1}
-                        style={styles.applyPath}
+                // 设计稿 89：深色悬浮胶囊操作条，左侧「当前：目录名」、右侧主行动
+                <View style={styles.applyBarWrap} pointerEvents="box-none">
+                    <View
+                        style={[
+                            styles.applyBar,
+                            { backgroundColor: colors.text },
+                        ]}
                     >
-                        {currentPath}
-                    </Text>
-                    <Button onPress={selectCurrent}>
-                        {t('scanSettings.picker.selectThisFolder')}
-                    </Button>
+                        <Text
+                            size="md"
+                            color="background"
+                            numberOfLines={1}
+                            style={styles.applyPath}
+                        >
+                            {t('scanSettings.picker.currentFolder', {
+                                name:
+                                    pathStack[pathStack.length - 1]?.name ?? '',
+                            })}
+                        </Text>
+                        <Pressable
+                            onPress={selectCurrent}
+                            accessibilityRole="button"
+                            accessibilityLabel={t(
+                                'scanSettings.picker.selectThisFolder',
+                            )}
+                            hitSlop={space.sm}
+                            style={({ pressed }) => [
+                                styles.applyAction,
+                                pressed ? styles.pressed : null,
+                            ]}
+                        >
+                            <Text size="md" weight="bold" color="background">
+                                {t('scanSettings.picker.selectThisFolder')}
+                            </Text>
+                        </Pressable>
+                    </View>
                 </View>
             ) : null}
         </Screen>
@@ -223,13 +264,36 @@ export default function DirectoryBrowserScreen() {
 const styles = StyleSheet.create({
     fill: { flex: 1 },
     emptyContent: { flexGrow: 1 },
+    /** 浮层操作条的高度 + 上下呼吸：列表末尾留出来 */
+    listWithBar: { paddingBottom: 96 },
+    /** 文件夹行前导：40 见方的浅绿圆角块，把「这是一个目录」与列表里的其他行区分开 */
+    folderTile: {
+        width: 40,
+        height: 40,
+        borderRadius: radius.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    /** 深色操作条：悬浮在列表之上，左右各留一档（设计稿 89） */
+    applyBarWrap: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: space.lg,
+        paddingHorizontal: space.lg,
+    },
     applyBar: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.md,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.md,
-        borderTopWidth: borderWidth.hairline,
+        height: 56,
+        paddingHorizontal: space.xl,
+        borderRadius: radius.full,
     },
     applyPath: { flex: 1 },
+    applyAction: {
+        minHeight: 44,
+        justifyContent: 'center',
+    },
+    pressed: { opacity: opacity.pressed },
 });

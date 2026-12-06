@@ -1,5 +1,5 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, {
     useAnimatedStyle,
@@ -10,7 +10,6 @@ import { AppBar } from '@/components/layout/AppBar';
 import { ContentColumn } from '@/components/layout/ContentColumn';
 import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
-import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/ui/Loading';
@@ -20,7 +19,7 @@ import {
     LOCAL_PLAYLIST_DESCRIPTION_MAX_LENGTH,
     LOCAL_PLAYLIST_TITLE_MAX_LENGTH,
 } from '@/core/playlist';
-import { borderWidth, layout, radius, space, useColors } from '@/design';
+import { layout, opacity, radius, space, useColors } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useContentColumn } from '@/hooks/useContentColumn';
 import { useT } from '@/i18n';
@@ -117,7 +116,10 @@ export default function EditPlaylistInfoScreen() {
                                 </Text>
                             </View>
                         ) : null}
-                        <Section title={t('editPlaylistInfo.artwork')}>
+                        <Section
+                            title={t('editPlaylistInfo.artwork')}
+                            heading="label"
+                        >
                             <ArtworkField
                                 previewUri={draft.artworkPreviewUri}
                                 fallbackIcon={
@@ -130,7 +132,10 @@ export default function EditPlaylistInfoScreen() {
                                 onRestoreAuto={draft.restoreAutoArtwork}
                             />
                         </Section>
-                        <Section title={t('editPlaylistInfo.name')}>
+                        <Section
+                            title={t('editPlaylistInfo.name')}
+                            heading="label"
+                        >
                             <View style={styles.field}>
                                 <Input
                                     value={
@@ -167,7 +172,10 @@ export default function EditPlaylistInfoScreen() {
                                 ) : null}
                             </View>
                         </Section>
-                        <Section title={t('editPlaylistInfo.description')}>
+                        <Section
+                            title={t('editPlaylistInfo.description')}
+                            heading="label"
+                        >
                             <View style={styles.field}>
                                 <Input
                                     value={draft.description}
@@ -190,26 +198,29 @@ export default function EditPlaylistInfoScreen() {
                         </Section>
                     </ScrollView>
                 </PaperPane>
-                <View
-                    style={[
-                        styles.footer,
-                        {
-                            borderTopColor: colors.border,
-                            backgroundColor: colors.surface,
-                        },
-                    ]}
-                >
-                    {/* 保存条通栏铺色，按钮本体与表单同宽（平板）；手机 ContentColumn 原样返回 */}
+                <View style={styles.footer}>
+                    {/* 保存条通栏铺色，按钮本体与表单同宽（平板）；手机 ContentColumn 原样返回。
+                        设计稿 91 的主动作是深色实心胶囊，不用品牌绿：这一页只有「保存」一个动作，
+                        深色把重量留在底部，不与表单里的绿色文字动作抢眼 */}
                     <ContentColumn kind="reading">
-                        <Button
-                            variant="filled"
-                            tone="primary"
-                            size="lg"
+                        <Pressable
+                            onPress={draft.canSave ? draft.save : undefined}
                             disabled={!draft.canSave}
-                            onPress={draft.save}
+                            accessibilityRole="button"
+                            accessibilityState={{
+                                disabled: !draft.canSave,
+                            }}
+                            style={({ pressed }) => [
+                                styles.saveButton,
+                                { backgroundColor: colors.text },
+                                !draft.canSave ? styles.saveDisabled : null,
+                                pressed ? styles.savePressed : null,
+                            ]}
                         >
-                            {t('editPlaylistInfo.saveChanges')}
-                        </Button>
+                            <Text size="lg" weight="bold" color="background">
+                                {t('editPlaylistInfo.saveChanges')}
+                            </Text>
+                        </Pressable>
                     </ContentColumn>
                 </View>
             </Animated.View>
@@ -236,8 +247,22 @@ const styles = StyleSheet.create({
         marginTop: space.xs,
     },
     footer: {
-        padding: space.lg,
-        borderTopWidth: borderWidth.hairline,
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.md,
+    },
+    /** 深色实心保存钮（设计稿 91）：52 高、14 圆角，白色粗体字 */
+    saveButton: {
+        height: 52,
+        borderRadius: radius.lg,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    savePressed: {
+        opacity: opacity.pressed,
+    },
+    saveDisabled: {
+        opacity: opacity.disabled,
     },
     banner: {
         flexDirection: 'row',

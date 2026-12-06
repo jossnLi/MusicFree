@@ -1061,13 +1061,14 @@
             "minSizeValue": "最小檔案大小，目前 {value}"
         },
         "picker": {
-            "title": "選擇目錄",
+            "title": "選擇資料夾",
             "commonLocations": "常用位置",
             "internalStorage": "內部儲存",
             "externalStorage": "外部儲存",
             "externalStorageNamed": "外部儲存 {id}",
             "selectThisFolder": "選擇此資料夾",
             "empty": "沒有子資料夾",
+            "currentFolder": "目前：{name}",
             "a11y": {
                 "enterFolder": "進入資料夾 {name}",
                 "currentFolder": "目前目錄：{name}"

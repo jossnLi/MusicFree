@@ -1061,13 +1061,14 @@
             "minSizeValue": "最小文件大小，当前 {value}"
         },
         "picker": {
-            "title": "选择目录",
+            "title": "选择文件夹",
             "commonLocations": "常用位置",
             "internalStorage": "内部存储",
             "externalStorage": "外部存储",
             "externalStorageNamed": "外部存储 {id}",
             "selectThisFolder": "选择此文件夹",
             "empty": "没有子文件夹",
+            "currentFolder": "当前：{name}",
             "a11y": {
                 "enterFolder": "进入文件夹 {name}",
                 "currentFolder": "当前目录：{name}"
