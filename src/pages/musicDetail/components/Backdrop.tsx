@@ -6,19 +6,17 @@ import { Image } from '@/components/ui/Image';
 import { useColors } from '@/design';
 import { colord } from '@/utils/color';
 
-// 封面高斯模糊半径：直接烘进图片（静态、随屏转场、双端一致）
-const BACKDROP_BLUR = 40;
-/** 模糊封面压在页面底色上的浓度：够看出这张封面的色相，又不至于把白底搅脏 */
-const ART_OPACITY = 0.22;
+// 封面直接全屏铺底（设计稿 73 的「背景就是封面」）：不再模糊成色雾，
+// 由上面那层竖直渐隐把下半页收回页面底色，深字始终有底
+const ART_OPACITY = 1;
 
 interface BackdropProps {
-    /** 当前曲封面 uri，作背景氛围色 */
+    /** 当前曲封面 uri，直接作整页背景 */
     artwork?: string;
 }
 
 /**
- * 播放页背景（设计稿 73 的浅色版）：封面重模糊成一层很淡的色雾，
- * 上端透出底色、往下收到页面底色，正文因此始终是深字白底
+ * 播放页背景（设计稿 73）：封面满幅铺底，上端保留封面本色、往下渐隐到页面底色
  */
 export const Backdrop = memo(function BackdropBase({ artwork }: BackdropProps) {
     const colors = useColors();
@@ -26,20 +24,16 @@ export const Backdrop = memo(function BackdropBase({ artwork }: BackdropProps) {
     return (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
             {artwork ? (
-                <Image
-                    source={artwork}
-                    style={styles.art}
-                    contentFit="cover"
-                    blurRadius={BACKDROP_BLUR}
-                />
+                <Image source={artwork} style={styles.art} contentFit="cover" />
             ) : null}
             <LinearGradient
                 colors={[
-                    colord(veil).alpha(0.55).toRgbString(),
+                    colord(veil).alpha(0.34).toRgbString(),
+                    colord(veil).alpha(0.6).toRgbString(),
                     colord(veil).alpha(0.86).toRgbString(),
-                    veil,
+                    colord(veil).alpha(0.97).toRgbString(),
                 ]}
-                locations={[0, 0.45, 1]}
+                locations={[0, 0.32, 0.62, 1]}
                 style={StyleSheet.absoluteFill}
             />
         </View>
@@ -47,10 +41,8 @@ export const Backdrop = memo(function BackdropBase({ artwork }: BackdropProps) {
 });
 
 const styles = StyleSheet.create({
-    // 放大越出屏沿 + 半透，模糊边缘不露白
     art: {
         ...StyleSheet.absoluteFill,
         opacity: ART_OPACITY,
-        transform: [{ scale: 1.15 }],
     },
 });
