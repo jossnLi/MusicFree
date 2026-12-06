@@ -31,9 +31,9 @@ export function CompletedDownloadRow({
 }) {
     const t = useT();
     const title = firstNonBlank(item.title) ?? t('media.unknownTitle');
-    const meta = `${formatFileSize(sizeBytes ?? 0)} · ${t(
-        'downloadManager.completedMeta',
-    )}`;
+    const meta = t('downloadManager.completedMeta', {
+        size: formatFileSize(sizeBytes ?? 0),
+    });
     return (
         <View style={styles.row}>
             <Pressable
