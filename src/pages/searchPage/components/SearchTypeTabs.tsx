@@ -48,7 +48,10 @@ export function SearchTypeTabs<K extends string>({
         items.findIndex(item => item.key === value),
         0,
     );
-    const cell = items.length > 0 ? width / items.length : 0;
+    // 量到的是整条（含两侧 16 内距），四格分的是**扣掉内距之后**的宽度：
+    // 用整条宽除格数会把每格算宽 8dp，指示条右移半格——歌单那格的绿线就滑到文字右边
+    const cell =
+        items.length > 0 ? (width - layout.screenGutter * 2) / items.length : 0;
     const shift = useSharedValue(activeIndex);
     useEffect(() => {
         shift.value = withTiming(activeIndex, {
