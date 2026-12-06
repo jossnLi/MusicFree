@@ -625,7 +625,7 @@
         "clickToShowImage": "Tap to view image"
     },
     "search": {
-        "prompt": "Search songs, albums, artists, or playlists",
+        "prompt": "Search songs, artists, albums",
         "history": "Search history",
         "frequentArtists": "Frequent artists",
         "recentPlayed": "Recently played",

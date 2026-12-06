@@ -1,9 +1,9 @@
 /**
- * 搜索页页头：大标题 + 悬浮搜索框 + 主色提交钮
+ * 搜索页页头：返回键 + 悬浮搜索框 + 主色提交钮，单行排布
  *
- * 不套 AppBar：搜索页需要「标题一行、输入一行」两行结构，而 AppBar 只有一条内容行。
- * 结构与 AppBar 对齐（吸顶部安全区、返回键 44 命中区、标题落在内容线上），
- * 只是把输入从"页头中心"下移成一张独立的面——输入是这一页的主角，值得独占一行。
+ * 不套 AppBar：这里要的是"输入框被抬成一枚独立白面"，而 AppBar 的输入框是嵌在页头里的。
+ * 结构上与 AppBar 对齐（吸顶部安全区、返回键 44 命中区、水平留白落在 16 的内容线上），
+ * 去掉了大标题——搜索页的标题就是输入框本身，多一行字只是把首屏内容往下推。
  */
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { Text } from '@/components/ui/Text';
-import { elevation, layout, radius, space, useColors } from '@/design';
+import { elevation, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 
 interface SearchHeaderProps {
@@ -51,17 +51,12 @@ export function SearchHeader({
 
     return (
         <View style={[styles.root, { paddingTop: insets.top }]}>
-            <View style={styles.titleRow}>
+            <View style={styles.fieldRow}>
                 <IconButton
                     icon="chevron-left"
                     accessibilityLabel={t('common.back')}
                     onPress={onBackPress}
                 />
-                <Text size="3xl" weight="bold" style={styles.title}>
-                    {t('common.search')}
-                </Text>
-            </View>
-            <View style={styles.fieldRow}>
                 <Input
                     value={value}
                     onChangeText={onChangeText}
@@ -109,20 +104,13 @@ const styles = StyleSheet.create({
     root: {
         flexShrink: 0,
     },
-    titleRow: {
-        height: layout.appBarHeight,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: space.xs,
-    },
-    title: {
-        marginLeft: space.lg,
-    },
+    /** 单行页头：返回键 + 输入框 + 提交钮并排；水平内距收窄，让返回键图标落在 16 的内容线上 */
     fieldRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
-        paddingHorizontal: layout.screenGutter,
+        paddingHorizontal: space.xs,
+        paddingTop: space.sm,
         paddingBottom: space.md,
     },
     /** 输入框抬成一枚白面：圆角升到 xl、底色换 surface，边框仍由 Input 自己管聚焦态 */

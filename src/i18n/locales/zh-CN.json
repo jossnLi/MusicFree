@@ -589,7 +589,7 @@
         "clickToShowImage": "点击查看图片"
     },
     "search": {
-        "prompt": "搜索歌曲、专辑、歌手或歌单",
+        "prompt": "搜索歌曲、歌手、专辑",
         "history": "搜索历史",
         "frequentArtists": "常听歌手",
         "recentPlayed": "最近播放",
