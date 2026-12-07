@@ -1,5 +1,4 @@
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect } from 'react';
 import {
     StyleSheet,
@@ -38,7 +37,6 @@ import { elevation, layout, radius, space, useColors } from '@/design';
 import { useCompactHeight } from '@/hooks/useCompactHeight';
 import { useLayoutClass, type LayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
-import { colord } from '@/utils/color';
 import { firstNonBlank } from '@/utils/text';
 
 import { showPlayQueuePanel } from './overlays/PlayQueuePanel';
@@ -46,8 +44,6 @@ import { showPlayQueuePanel } from './overlays/PlayQueuePanel';
 // 组件专属几何字面量（无对应 token）
 const COVER = 40;
 const PROGRESS_HEIGHT = 2;
-/** 播放条上方内容渐隐的高度 */
-const FLOAT_SCRIM_HEIGHT = 56;
 
 /** 行的共有排布；两档行高各自 spread 出一份静态样式 */
 const ROW_BASE = {
@@ -362,21 +358,6 @@ export function MusicBar({
         if (floating || aboveTabBar) {
             return (
                 <View style={styles.floatOuter} pointerEvents="box-none">
-                    {/* 播放条上方的内容渐隐：内容化进底色，玻璃才有一层安静的背景 */}
-                    {floating ? (
-                        <LinearGradient
-                            pointerEvents="none"
-                            colors={[
-                                colord(colors.background)
-                                    .alpha(0)
-                                    .toRgbString(),
-                                colord(colors.background)
-                                    .alpha(0.96)
-                                    .toRgbString(),
-                            ]}
-                            style={styles.floatScrim}
-                        />
-                    ) : null}
                     {card}
                     <View
                         style={{
@@ -468,14 +449,6 @@ const styles = StyleSheet.create({
         bottom: 0,
         paddingHorizontal: 12,
         paddingTop: space.sm,
-    },
-    /** 玻璃条上方的内容渐隐（比外壳左右各多出一档，出血到屏幕边） */
-    floatScrim: {
-        position: 'absolute',
-        left: -12,
-        right: -12,
-        top: -FLOAT_SCRIM_HEIGHT,
-        height: FLOAT_SCRIM_HEIGHT + space.sm,
     },
     /** 胶囊形态的外壳：留在布局里，左右让出一档，页面背景从两侧透出来 */
     capsuleBand: {
