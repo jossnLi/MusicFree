@@ -1,8 +1,11 @@
 /**
  * 底部 tab 栏（iOS 26 液态玻璃）：一枚浮起的玻璃胶囊，五项等分，选中只提品牌色。
  *
- * 与播放条同一套材质：背景模糊 + 极薄的半透明白 + 顶部镜面高光 + 1px 发丝边 + 外投影。
- * 胶囊左右各让出一档、底部让出安全区，因此不再是一条贴边的实心横条，
+ * 材质**不再自己画**：交给 `GlassSurface`（原生 AGSL 折射 / UIGlassEffect，不可用时退回
+ * expo-blur 叠层）。这里只留尺寸、投影与命中区——否则全 app 最显眼的一条永远是叠层近似，
+ * 原生玻璃只活在播放条上，两枚胶囊看着不是一种材料
+ *
+ * 胶囊左右各让出一档、底部让出安全区，因此不是一条贴边的实心横条，
  * 页面背景会从胶囊四周透出来，两枚胶囊之间也留一道缝。
  *
  * 它是**压在页面之上的浮层**（MainTabs 里 tabBarStyle 取 absolute），不占场景高度：
@@ -10,8 +13,6 @@
  * 这条栏属于页面，而不是页面外面另起一条底栏
  */
 import { CommonActions } from '@react-navigation/native';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +21,7 @@ import {
     TAB_CAPSULE_HEIGHT,
     tabBarHeightFor,
 } from '@/components/layout/tabBarLayout';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { iconStroke, layout, radius, space, useColors } from '@/design';
@@ -82,49 +84,12 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 },
             ]}
         >
-            <View
+            <GlassSurface
                 style={[
                     styles.capsule,
                     dark ? styles.capsuleDark : styles.capsuleLight,
                 ]}
             >
-                <BlurView
-                    intensity={dark ? 60 : 80}
-                    tint={dark ? 'dark' : 'light'}
-                    experimentalBlurMethod="dimezisBlurView"
-                    pointerEvents="none"
-                    style={StyleSheet.absoluteFill}
-                />
-                {/* 玻璃底：很薄的一层白，形状主要靠边缘高光与投影立住 */}
-                <LinearGradient
-                    pointerEvents="none"
-                    colors={
-                        dark
-                            ? [
-                                  'rgba(70,70,76,0.62)',
-                                  'rgba(28,28,32,0.50)',
-                                  'rgba(46,46,52,0.58)',
-                              ]
-                            : [
-                                  'rgba(255,255,255,0.62)',
-                                  'rgba(255,255,255,0.46)',
-                                  'rgba(255,255,255,0.56)',
-                              ]
-                    }
-                    start={{ x: 0.1, y: 0 }}
-                    end={{ x: 0.9, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                />
-                {/* 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来 */}
-                <LinearGradient
-                    pointerEvents="none"
-                    colors={
-                        dark
-                            ? ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']
-                            : ['rgba(255,255,255,0.66)', 'rgba(255,255,255,0)']
-                    }
-                    style={styles.sheen}
-                />
                 <View style={styles.row}>
                     {state.routes.map((route, index) => {
                         const focused = state.index === index;
@@ -164,7 +129,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                         );
                     })}
                 </View>
-            </View>
+            </GlassSurface>
         </View>
     );
 }
@@ -209,14 +174,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: CAPSULE_INSET,
         justifyContent: 'flex-end',
     },
+    /** 胶囊本体：只剩尺寸、圆角与外投影；边光、本体色、模糊都由 GlassSurface 那层材质负责 */
     capsule: {
         height: TAB_CAPSULE_HEIGHT,
         borderRadius: radius.full,
-        borderWidth: StyleSheet.hairlineWidth * 2,
         overflow: 'hidden',
     },
     capsuleLight: {
-        borderColor: 'rgba(255,255,255,0.86)',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 10 },
         shadowOpacity: 0.16,
@@ -224,19 +188,11 @@ const styles = StyleSheet.create({
         elevation: 10,
     },
     capsuleDark: {
-        borderColor: 'rgba(255,255,255,0.18)',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 12 },
         shadowOpacity: 0.5,
         shadowRadius: 22,
         elevation: 10,
-    },
-    sheen: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 26,
     },
     row: {
         flex: 1,

@@ -7,22 +7,41 @@
  * - Android 12（API 31–32）：`RenderEffect` 真模糊 + tint（没有边缘透镜）
  * - iOS 26+：系统的 `UIGlassEffect`
  *
+ * 材质不在这里手调，交给库里按场景调好的 preset：`glassMaterial.ts` 只判断这块玻璃
+ * 在版面里是「浮起胶囊」还是「贴边通栏」，其余旋钮（厚度 / 边缘反射 / 可读性底衬）跟着走。
+ * 手调像素是个无底洞，而且没有真机寸步难行
+ *
  * 没到模糊那一档（Android 11 及以下、web、或原生模块不可用时）退回 `expo-blur` 叠层近似：
  * 模糊底 → 极薄本体色 → 顶部镜面高光 → 底缘内阴影 → 发丝边 → 外侧投影。
  * 玻璃「挺不挺」来自边缘高光与厚度，不来自糊得多厉害
+ *
+ * 还有一条**运行期**兜底：能力探测答的是「这台机器能不能」，不等于「这个视图真的画成了」。
+ * 着色器编译失败时原生会静默降到 `tint` 档（一块带亮边的色板，比我们的叠层差）。
+ * 所以挂 `onPipelineReady` 读它**实际**跑的档位，掉到 `tint` / `none` 就切回叠层——一次闪烁，
+ * 换掉一整块塑料感
  *
  * 两种后端对外是同一套 props，调用方（迷你播放条、tab 胶囊）不感知走的是哪条
  */
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useState } from 'react';
+import {
+    StyleSheet,
+    View,
+    type StyleProp,
+    type ViewStyle,
+    type NativeSyntheticEvent,
+} from 'react-native';
 import {
     LiquidGlassView,
     useGlassSupport,
+    type GlassPipelineInfo,
 } from 'react-native-liquid-glassmorphism';
 
 import { elevation, radius, useColors } from '@/design';
 import { colord } from '@/utils/color';
+
+import { glassPresetFor, glassRoleFor, glassTierIsFlat } from './glassMaterial';
 
 import type { ReactNode } from 'react';
 
@@ -57,9 +76,9 @@ interface GlassSurfaceProps {
     children?: ReactNode;
     /** 尺寸与外边距；材质、圆角、投影由本组件负责 */
     style?: StyleProp<ViewStyle>;
-    /** 圆角：'pill' = 全圆角，或直接给像素值 */
+    /** 圆角：'pill' = 全圆角，或直接给像素值。同时决定材质角色（见 `glassMaterial.ts`） */
     cornerRadius?: number | 'pill';
-    /** 玻璃强度 0–100；不给时按明暗取 45 / 55 */
+    /** 玻璃强度 0–100；不给时交回原生 preset 自己的档（叠层按明暗取 45 / 55） */
     blurIntensity?: number;
     /** 是否投外阴影：浮在内容之上要，嵌在栏里、贴在边上就不要 */
     elevated?: boolean;
@@ -84,15 +103,29 @@ export function GlassSurface({
         style,
     ];
 
+    // 原生这一档是不是真画成了玻璃：掉了档就撤，别拿色板当玻璃
+    const [degraded, setDegraded] = useState(false);
+    const handlePipelineReady = useCallback(
+        (event: NativeSyntheticEvent<GlassPipelineInfo>) => {
+            if (glassTierIsFlat(event.nativeEvent.tier)) {
+                setDegraded(true);
+            }
+        },
+        [],
+    );
+
     // 原生后端：能真模糊就用它（Android 12+ / iOS 15+），折射要 Android 13+
-    if (support.supported && support.supportsBlur) {
+    if (support.supported && support.supportsBlur && !degraded) {
         return (
             <View style={shell}>
                 <LiquidGlassView
-                    variant="regular"
-                    intensity={intensity}
+                    preset={glassPresetFor(glassRoleFor(cornerRadius))}
+                    {...(blurIntensity === undefined
+                        ? null
+                        : { intensity: blurIntensity })}
                     tintColor={dark ? TINT_DARK : TINT_LIGHT}
                     borderRadius={corner}
+                    onPipelineReady={handlePipelineReady}
                     pointerEvents="none"
                     style={[StyleSheet.absoluteFill, { borderRadius: corner }]}
                 />
