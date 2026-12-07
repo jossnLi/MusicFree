@@ -1,5 +1,5 @@
 import { iconButtonEdgeInset } from '@/components/ui/iconButtonGeometry';
-import { borderWidth, layout } from '@/design';
+import { borderWidth, layout, space } from '@/design';
 import { contentMaxWidthFor } from '@/hooks/useContentColumn';
 
 import type { ContentColumnKind } from '@/hooks/useContentColumn';
@@ -29,6 +29,20 @@ export const APP_BAR_BORDER_WIDTH = borderWidth.hairline;
 /** AppBar 外框高（dp，不含顶部安全区）：内容行高 + 底边框 */
 export function appBarOuterHeightFor(isCompact: boolean): number {
     return appBarHeightFor(isCompact) + APP_BAR_BORDER_WIDTH;
+}
+
+/**
+ * 居中标题左右各让出的宽度
+ *
+ * 标题层是整条栏的绝对居中层，两侧谁宽就按谁让：只有按较宽的一侧对称留白，
+ * 标题的视觉中轴才与屏幕中轴重合——按各自实际宽度让，标题会被动作一多就挤偏。
+ * 额外加一档 sm，标题贴到图标按钮边上时不至于像素级相邻。
+ */
+export function appBarTitleInsetFor(
+    leadingWidth: number,
+    trailingWidth: number,
+): number {
+    return Math.max(leadingWidth, trailingWidth, layout.hitTarget) + space.sm;
 }
 
 /**

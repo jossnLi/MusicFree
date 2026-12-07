@@ -1,9 +1,10 @@
-import { layout } from '@/design';
+import { layout, space } from '@/design';
 
 import {
     appBarHeightFor,
     appBarOuterHeightFor,
     appBarRowStyleFor,
+    appBarTitleInsetFor,
 } from './appBarLayout';
 
 jest.mock('react-native', () => ({
@@ -12,6 +13,7 @@ jest.mock('react-native', () => ({
 // 真 token 进真几何算法（iconButtonGeometry 不拖 reanimated / 图标表，无需替身）
 jest.mock('@/design', () => ({
     layout: jest.requireActual('@/design/tokens/layout').layout,
+    space: jest.requireActual('@/design/tokens/space').space,
     iconSize: jest.requireActual('@/design/tokens/iconSize').iconSize,
     borderWidth: jest.requireActual('@/design/tokens/borderWidth').borderWidth,
     breakpoints: jest.requireActual('@/design/tokens/breakpoints').breakpoints,
@@ -43,6 +45,28 @@ describe('平板顶栏行', () => {
         expect(appBarRowStyleFor('tabletLandscape', 'list')?.maxWidth).toBe(
             904,
         );
+    });
+});
+
+describe('居中标题的对称让白', () => {
+    const base = layout.hitTarget + space.sm;
+
+    it('只有返回键时按命中区让白，标题不被 44 位推偏', () => {
+        expect(appBarTitleInsetFor(layout.hitTarget, 0)).toBe(base);
+    });
+
+    it('右侧比左侧宽时按右侧让——否则标题会朝被挤的一侧偏', () => {
+        expect(appBarTitleInsetFor(layout.hitTarget, 96)).toBe(96 + space.sm);
+        expect(appBarTitleInsetFor(96, layout.hitTarget)).toBe(96 + space.sm);
+    });
+
+    it('两侧互换结果一致：居中只认较宽的一侧，与左右无关', () => {
+        expect(appBarTitleInsetFor(120, 44)).toBe(appBarTitleInsetFor(44, 120));
+    });
+
+    it('两侧都窄于一个命中区时仍按命中区让，不会贴到图标上', () => {
+        expect(appBarTitleInsetFor(0, 0)).toBe(base);
+        expect(appBarTitleInsetFor(20, 30)).toBe(base);
     });
 });
 

@@ -1,11 +1,13 @@
 /**
- * 页面头部导航条（纯 UI，导航无关）：吸顶部安全区、标题左对齐单行、
+ * 页面头部导航条（纯 UI，导航无关）：吸顶部安全区、标题单行——
+ * 非大标题页（栈页 / 二级页）标题以整条栏为轴居中、返回键恒在左；
+ * 大标题页（tab 根页）标题放大贴内容线起排。
  * leading 恒占 44 位（大标题页无前导按钮时收起，标题落到内容线）、
  * trailing 行内动作 + 可选溢出 ⋮
  * 底部用 1px 描边分隔（非 elevation：AppBar 是锚定 chrome、不是浮层）
  * 溢出仅渲染 ⋮ 触发器，具体弹什么由调用方接（不认识 ActionSheet，保持分层）
  */
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
     Pressable,
     StyleSheet,
@@ -25,7 +27,11 @@ import { useCompactHeight } from '@/hooks/useCompactHeight';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 
-import { APP_BAR_BORDER_WIDTH, appBarRowStyleFor } from './appBarLayout';
+import {
+    APP_BAR_BORDER_WIDTH,
+    appBarRowStyleFor,
+    appBarTitleInsetFor,
+} from './appBarLayout';
 
 import type { IconName } from '@/components/ui/icons.generated';
 import type { ContentColumnKind } from '@/hooks/useContentColumn';
@@ -88,6 +94,11 @@ interface AppBarProps {
      */
     contentWidth?: ContentColumnKind;
     /**
+     * 标题对齐：center = 以整条栏为轴居中（栈页默认，返回键在左、标题居中）；
+     * start = 贴前导槽右缘起排（大标题页固定这种，正文型页面也可显式要求）
+     */
+    titleAlign?: 'center' | 'start';
+    /**
      * 大标题：标题放大到 3xl 与行内动作同排（tab 根页用它，
      * 页面因此只剩一条页头，大标题不再独占一行）
      */
@@ -143,6 +154,7 @@ export function AppBar({
     actions,
     overflow,
     contentWidth,
+    titleAlign = 'center',
     large = false,
     transparent = false,
     subtitle,
@@ -160,6 +172,18 @@ export function AppBar({
     const hasTrailing = (actions?.length ?? 0) > 0 || overflow != null;
     // 大标题页（tab 根页）没有返回键：槽位不再空占 44 位，标题左缘因此落到内容线
     const collapseLeading = large && leading == null;
+    /**
+     * 居中标题只给「自带标题的二级页」：大标题页照旧贴内容线起排，
+     * 传了自定义中段（搜索框这类）的页面由那个中段自己撑满，不套居中层
+     */
+    const centeredTitle =
+        center == null && title != null && !large && titleAlign === 'center';
+    // 两侧实际占位。居中标题要在整条栏上对称让白，必须知道两边各多宽：
+    // 只按返回键的 44 让，右侧一挂两个动作标题就被挤歪，反之亦然
+    const [leadingWidth, setLeadingWidth] = useState(
+        leading == null ? 0 : layout.hitTarget,
+    );
+    const [trailingWidth, setTrailingWidth] = useState(0);
     return (
         <View
             style={[
@@ -183,6 +207,9 @@ export function AppBar({
                         styles.leading,
                         collapseLeading ? styles.leadingCollapsed : null,
                     ]}
+                    onLayout={event =>
+                        setLeadingWidth(event.nativeEvent.layout.width)
+                    }
                 >
                     {leading ? (
                         <IconButton
@@ -194,51 +221,92 @@ export function AppBar({
                         />
                     ) : null}
                 </View>
-                <View
-                    style={[
-                        styles.center,
-                        hasTrailing ? null : styles.centerToGutter,
-                    ]}
-                >
-                    {center ??
-                        (title != null ? (
-                            <Text
-                                size={large ? '3xl' : '2xl'}
-                                weight="bold"
-                                numberOfLines={1}
-                                style={[
-                                    styles.title,
-                                    large ? styles.titleLarge : null,
-                                    collapseLeading
-                                        ? styles.titleToContentLine
-                                        : null,
-                                ]}
-                            >
-                                {title}
-                            </Text>
-                        ) : null)}
-                </View>
-                {actions?.map(action =>
-                    'icon' in action ? (
-                        <IconButton
-                            key={action.label}
-                            icon={action.icon}
-                            accessibilityLabel={action.label}
-                            onPress={action.onPress}
-                            disabled={action.disabled}
-                            tone={action.tone}
-                        />
-                    ) : (
-                        <AppBarTextButton key={action.label} action={action} />
-                    ),
+                {centeredTitle ? (
+                    // 标题搬进绝对居中层后，行里留一根弹簧把动作推到右端
+                    <View style={styles.spacer} />
+                ) : (
+                    <View
+                        style={[
+                            styles.center,
+                            hasTrailing ? null : styles.centerToGutter,
+                        ]}
+                    >
+                        {center ??
+                            (title != null ? (
+                                <Text
+                                    size={large ? '3xl' : '2xl'}
+                                    weight="bold"
+                                    numberOfLines={1}
+                                    style={[
+                                        styles.title,
+                                        large ? styles.titleLarge : null,
+                                        collapseLeading
+                                            ? styles.titleToContentLine
+                                            : null,
+                                    ]}
+                                >
+                                    {title}
+                                </Text>
+                            ) : null)}
+                    </View>
                 )}
-                {overflow ? (
-                    <IconButton
-                        icon="ellipsis-vertical"
-                        accessibilityLabel={overflow.label ?? t('common.more')}
-                        onPress={overflow.onPress}
-                        disabled={overflow.disabled}
-                    />
+                <View
+                    style={styles.trailing}
+                    onLayout={event =>
+                        setTrailingWidth(event.nativeEvent.layout.width)
+                    }
+                >
+                    {actions?.map(action =>
+                        'icon' in action ? (
+                            <IconButton
+                                key={action.label}
+                                icon={action.icon}
+                                accessibilityLabel={action.label}
+                                onPress={action.onPress}
+                                disabled={action.disabled}
+                                tone={action.tone}
+                            />
+                        ) : (
+                            <AppBarTextButton
+                                key={action.label}
+                                action={action}
+                            />
+                        ),
+                    )}
+                    {overflow ? (
+                        <IconButton
+                            icon="ellipsis-vertical"
+                            accessibilityLabel={
+                                overflow.label ?? t('common.more')
+                            }
+                            onPress={overflow.onPress}
+                            disabled={overflow.disabled}
+                        />
+                    ) : null}
+                </View>
+                {centeredTitle ? (
+                    // 不参与触摸：只借整条栏的宽度定位，点击照旧落到行里的按钮
+                    <View
+                        style={[
+                            styles.titleLayer,
+                            {
+                                paddingHorizontal: appBarTitleInsetFor(
+                                    leadingWidth,
+                                    trailingWidth,
+                                ),
+                            },
+                        ]}
+                        pointerEvents="none"
+                    >
+                        <Text
+                            size="2xl"
+                            weight="bold"
+                            numberOfLines={1}
+                            style={styles.titleCentered}
+                        >
+                            {title}
+                        </Text>
+                    </View>
                 ) : null}
             </View>
             {subtitle ? (
@@ -279,6 +347,28 @@ const styles = StyleSheet.create({
     },
     center: {
         flex: 1,
+    },
+    /** 居中标题页的行内弹簧：把尾部动作顶到右端，标题本身在绝对层里 */
+    spacer: {
+        flex: 1,
+    },
+    /** 尾部动作成组：整体宽度要单独量出来，居中标题按它对称让白 */
+    trailing: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    /** 居中标题层：铺满整条栏的绝对层，两侧由 appBarTitleInsetFor 对称收边 */
+    titleLayer: {
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    titleCentered: {
+        textAlign: 'center',
     },
     /** 无尾部动作时把 center 自身补到内容线（填充型 center 不能贴到壳边距上） */
     centerToGutter: {
