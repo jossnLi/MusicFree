@@ -1,15 +1,17 @@
 /**
  * 栈页的底部常驻播放条：挂在导航器的 screenLayout 上，一次给所有栈页补上
  *
- * 与 tab 页那条是同一个 MusicBar 胶囊（白底、全圆角、发丝边、高程），只是底下没有 tab 栏，
- * 于是留在布局里、自己承接底部安全区：页面内容整体缩短一档，末行不会被条压住。
+ * 播放条是**压在页面之上的浮层**：外壳完全透明、不占布局，页面（连壁纸）一路铺到屏幕底，
+ * 玻璃条自己浮在上面。此前它是一条独立底栏，那一截铺的是页面底色而不是壁纸，
+ * 屏幕下半截因此像另起一块底、跟上面割裂。现在正文按 `miniPlayerDockSpaceFor` 自己让出一档
+ * （见 `Screen`），末行仍然不会被玻璃压住
+ *
  * tab 壳（Home）与播放页自己就是播放面，不再叠一条
  */
 import { StyleSheet, View } from 'react-native';
 
 import { MiniPlayerDockProvider } from '@/components/layout/miniPlayerDock';
 import { useHasCurrentMusic } from '@/core/player';
-import { useColors } from '@/design';
 import { MusicBar } from '@/widgets/MusicBar';
 
 import type { ReactNode } from 'react';
@@ -31,20 +33,28 @@ export function withMiniPlayer({
 }
 
 function MiniPlayerDock({ children }: { children: ReactNode }) {
-    const colors = useColors();
-    // 无当前曲时 MusicBar 自己不渲染，页面也就不必让出底部安全区
+    // 无当前曲时 MusicBar 自己不渲染，页面也就不必让出底部那一档
     const hasCurrent = useHasCurrentMusic();
     return (
-        <View style={[styles.root, { backgroundColor: colors.background }]}>
-            <MiniPlayerDockProvider value={hasCurrent}>
+        <MiniPlayerDockProvider value={hasCurrent}>
+            <View style={styles.root}>
                 <View style={styles.content}>{children}</View>
-            </MiniPlayerDockProvider>
-            <MusicBar capsule />
-        </View>
+                <View style={styles.bar} pointerEvents="box-none">
+                    <MusicBar capsule />
+                </View>
+            </View>
+        </MiniPlayerDockProvider>
     );
 }
 
 const styles = StyleSheet.create({
     root: { flex: 1 },
     content: { flex: 1 },
+    /** 浮层：贴屏幕底；宽度与高度由播放条自己撑，空白处放行触摸 */
+    bar: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
 });

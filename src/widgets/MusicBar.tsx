@@ -20,7 +20,12 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import {
+    MINI_PLAYER_CARD_HEIGHT,
+    miniPlayerBottomPaddingFor,
+} from '@/components/layout/miniPlayerLayout';
 import { tabBarHeightFor } from '@/components/layout/tabBarLayout';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { IconButton, iconButtonEdgeInset } from '@/components/ui/IconButton';
 import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
@@ -33,7 +38,7 @@ import {
     usePlaybackState,
     useProgress,
 } from '@/core/player';
-import { elevation, layout, radius, space, useColors } from '@/design';
+import { layout, space, useColors } from '@/design';
 import { useCompactHeight } from '@/hooks/useCompactHeight';
 import { useLayoutClass, type LayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
@@ -89,11 +94,13 @@ function MusicBarProgress() {
  * 迷你播放条：贴底展示当前曲 + 传输控制，主区横滑切歌、点按进播放详情
  * drop-in widget，页面按需引入；无当前曲时不渲染
  *
- * floating：浮起形态——不贴边、不铺满，改成一张离底一档的圆角卡（首页在用）。
- * 内容与交互完全一致，只换外壳：卡自带发丝边与高程，页面因此能露出自己的背景。
+ * 三种形态是同一块液态玻璃（见 `GlassSurface`）：
+ * - floating：离底一档、左右各让一档的浮起胶囊（首页）
+ * - capsule：同一枚胶囊，但底下没有 tab 栏（栈页，由导航器统一挂上）
+ * - 无参：贴边通栏的一条（页面自己就是播放面时用）
  *
- * 压在 tab 栏上时（aboveTabBar）一律浮起、不占布局：内容铺到屏幕底、从条下方穿过，
- * 列表按 useTabPageBottomInset 自己垫底，页面高度不会因此缩一档。
+ * 一律**压在页面之上、不占布局**：页面连壁纸铺到屏幕底，条自己浮上去，
+ * 谁在它下面摆内容谁按 `useTabPageBottomInset` / `miniPlayerDockSpaceFor` 让位
  */
 export function MusicBar({
     floating = false,
@@ -102,14 +109,11 @@ export function MusicBar({
     bottomInset,
 }: {
     floating?: boolean;
-    /**
-     * 胶囊形态：与 floating 同一套材质、同样压在内容之上，只是不垫那层内容渐隐（列表页用）。
-     * 底下没有 tab 栏（栈页，如搜索页）时改为留在布局里，自己承接底部安全区
-     */
+    /** 胶囊形态：与 floating 同一套材质，但不垫那层内容渐隐（列表页用） */
     capsule?: boolean;
     /**
-     * 底下压着常驻 tab 栏：让出 tab 胶囊 + 安全区的整条高度再多一档，并因此一定浮起。
-     * 让位只决定玻璃条自己停在哪——tab 栏不占布局，内容照旧铺到屏幕底、从条下方穿过
+     * 底下压着常驻 tab 栏：让出 tab 胶囊 + 安全区的整条高度再多一档。
+     * 让位只决定玻璃条自己停在哪——tab 栏不占布局，内容照旧铺到屏幕底
      */
     aboveTabBar?: boolean;
     /**
@@ -119,7 +123,6 @@ export function MusicBar({
     bottomInset?: number;
 } = {}) {
     const t = useT();
-    const colors = useColors();
     const insets = useSafeAreaInsets();
     // 底部垫高：aboveTabBar 时连 tab 栏一起让出来，否则按安全区自己扛
     const padBottom =
@@ -127,7 +130,7 @@ export function MusicBar({
         (aboveTabBar ? tabBarHeightFor(insets.bottom) + space.sm : undefined);
     const navigation = useNavigation();
     const current = useCurrentMusic();
-    // 平板：条本身仍通栏铺 surface，内容收进与列表同一媒体行列（手机 undefined，styles.row 原样）
+    // 平板：内容收进与列表同一媒体行列（手机 undefined，styles.row 原样）
     const rowLayout = musicBarRowLayoutFor(useLayoutClass());
     // 矮窗（手机横屏）换矮档行高：封面 40 与图标按钮 44 都仍放得下，命中区不变
     const rowBase = useCompactHeight() ? styles.rowCompact : styles.row;
@@ -337,71 +340,34 @@ export function MusicBar({
     );
 
     if (floating || capsule) {
-        // 白色胶囊卡（设计稿：实心 surface + 全圆角 + 高程），不再走模糊玻璃与环绕进度：
-        // 页面上只留一条干净的白条，内容与控件才是视觉重点
-        const card = (
-            <View
-                style={[
-                    styles.solidCard,
-                    {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                    },
-                ]}
-            >
-                {content}
-            </View>
-        );
+        // 一块液态玻璃：胶囊形态浮在页面之上，页面（含壁纸）一路铺到屏幕底
+        const card = <GlassSurface>{content}</GlassSurface>;
 
-        // 压着 tab 栏的场合一律浮起：tab 栏本身就是压在页面上的浮层，播放条再留在布局里
-        // 就白占掉页面底部一档、把内容全顶上去了。列表按 useTabPageBottomInset 自己垫底
-        if (floating || aboveTabBar) {
-            return (
-                <View style={styles.floatOuter} pointerEvents="box-none">
-                    {card}
-                    <View
-                        style={{
-                            height:
-                                padBottom ?? Math.max(insets.bottom, space.md),
-                        }}
-                    />
-                </View>
-            );
-        }
-
-        // 底下没有 tab 栏的栈页（搜索页）：留在布局里，自己承接底部安全区，内容不被玻璃压住
+        // 一律浮起、不占布局：内容铺到屏幕底、从条下方穿过。
+        // 底部那一档由这条 spacer 撑出——tab 页连 tab 栏一起让，栈页只让安全区
         return (
-            <View
-                style={[
-                    styles.capsuleBand,
-                    {
-                        paddingBottom:
-                            padBottom ?? Math.max(insets.bottom, space.md),
-                    },
-                ]}
-            >
+            <View style={styles.floatOuter} pointerEvents="box-none">
                 {card}
+                <View
+                    style={{
+                        height:
+                            padBottom ??
+                            miniPlayerBottomPaddingFor(insets.bottom),
+                    }}
+                />
             </View>
         );
     }
 
+    // 贴边通栏的一条：同样一块玻璃，不要圆角与投影
     return (
-        <View
-            style={{
-                backgroundColor: colors.surface,
-                paddingBottom: padBottom ?? insets.bottom,
-            }}
-        >
-            {content}
+        <View style={{ paddingBottom: padBottom ?? insets.bottom }}>
+            <GlassSurface cornerRadius={0} elevated={false}>
+                {content}
+            </GlassSurface>
         </View>
     );
 }
-
-/**
- * 浮起卡片自身的视觉高度（dp）：卡片不给上下内距，高度就是那条内容行——胶囊形态用常规行高，
- * 浮起形态用矮一档的 rowFloat。页面垫底按高的那头算，矮窗里多出来的一档只是空余
- */
-const MUSIC_BAR_CARD_HEIGHT = layout.miniPlayerHeight;
 
 /**
  * tab 页列表末尾要留的高度（dp）：迷你播放条卡片 + 底部 tab 胶囊
@@ -414,7 +380,7 @@ export function useTabPageBottomInset(): number {
     const hasPlayer = useHasCurrentMusic();
     return (
         tabBarHeightFor(insets.bottom) +
-        (hasPlayer ? space.sm + MUSIC_BAR_CARD_HEIGHT : 0)
+        (hasPlayer ? space.sm + MINI_PLAYER_CARD_HEIGHT : 0)
     );
 }
 
@@ -450,20 +416,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingTop: space.sm,
     },
-    /** 胶囊形态的外壳：留在布局里，左右让出一档，页面背景从两侧透出来 */
-    capsuleBand: {
-        paddingHorizontal: 12,
-        paddingTop: space.sm,
-        backgroundColor: 'transparent',
-    },
-    /** 白色胶囊条：全圆角实心卡 + 发丝边 + 高程（设计稿底部播放条） */
-    solidCard: {
-        borderRadius: radius.full,
-        overflow: 'hidden',
-        borderWidth: StyleSheet.hairlineWidth,
-        ...elevation.lg,
-    },
-    /** 浮起形态的行：改用矮一档的行高，把高度让给进度胶囊与玻璃质感 */
+    /** 浮起形态的行：改用矮一档的行高，把高度让给胶囊的呼吸感 */
     rowFloat: {
         height: layout.miniPlayerCompactHeight,
     },
