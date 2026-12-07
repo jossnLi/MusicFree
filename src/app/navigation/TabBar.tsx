@@ -22,14 +22,7 @@ import {
 } from '@/components/layout/tabBarLayout';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import {
-    iconStroke,
-    layout,
-    radius,
-    space,
-    useColors,
-    useHasBackgroundLayer,
-} from '@/design';
+import { iconStroke, layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import { colord } from '@/utils/color';
 
@@ -55,9 +48,6 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     const colors = useColors();
     const insets = useSafeAreaInsets();
     const dark = colord(colors.background).isDark();
-    // 只有页面底下真有壁纸时玻璃才有东西可「透」；没有壁纸时模糊只会把页面底色再压暗一档，
-    // 还会留下刚滚过去的封面残影——那种场合直接落成白色实心胶囊
-    const glass = useHasBackgroundLayer();
     // 标签文案跟着页面标题走：切到哪页，底部写的就是那页的名字，不再另立一套短词
     const labelFor = (name: string): string | undefined => {
         switch (name) {
@@ -96,61 +86,45 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 style={[
                     styles.capsule,
                     dark ? styles.capsuleDark : styles.capsuleLight,
-                    glass
-                        ? null
-                        : {
-                              backgroundColor: colors.surface,
-                              borderColor: colors.border,
-                          },
                 ]}
             >
-                {glass ? (
-                    <>
-                        <BlurView
-                            intensity={dark ? 60 : 80}
-                            tint={dark ? 'dark' : 'light'}
-                            experimentalBlurMethod="dimezisBlurView"
-                            pointerEvents="none"
-                            style={StyleSheet.absoluteFill}
-                        />
-                        {/* 玻璃底：很薄的一层白，形状主要靠边缘高光与投影立住 */}
-                        <LinearGradient
-                            pointerEvents="none"
-                            colors={
-                                dark
-                                    ? [
-                                          'rgba(70,70,76,0.62)',
-                                          'rgba(28,28,32,0.50)',
-                                          'rgba(46,46,52,0.58)',
-                                      ]
-                                    : [
-                                          'rgba(255,255,255,0.62)',
-                                          'rgba(255,255,255,0.46)',
-                                          'rgba(255,255,255,0.56)',
-                                      ]
-                            }
-                            start={{ x: 0.1, y: 0 }}
-                            end={{ x: 0.9, y: 1 }}
-                            style={StyleSheet.absoluteFill}
-                        />
-                        {/* 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来 */}
-                        <LinearGradient
-                            pointerEvents="none"
-                            colors={
-                                dark
-                                    ? [
-                                          'rgba(255,255,255,0.22)',
-                                          'rgba(255,255,255,0)',
-                                      ]
-                                    : [
-                                          'rgba(255,255,255,0.66)',
-                                          'rgba(255,255,255,0)',
-                                      ]
-                            }
-                            style={styles.sheen}
-                        />
-                    </>
-                ) : null}{' '}
+                <BlurView
+                    intensity={dark ? 60 : 80}
+                    tint={dark ? 'dark' : 'light'}
+                    experimentalBlurMethod="dimezisBlurView"
+                    pointerEvents="none"
+                    style={StyleSheet.absoluteFill}
+                />
+                {/* 玻璃底：很薄的一层白，形状主要靠边缘高光与投影立住 */}
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={
+                        dark
+                            ? [
+                                  'rgba(70,70,76,0.62)',
+                                  'rgba(28,28,32,0.50)',
+                                  'rgba(46,46,52,0.58)',
+                              ]
+                            : [
+                                  'rgba(255,255,255,0.62)',
+                                  'rgba(255,255,255,0.46)',
+                                  'rgba(255,255,255,0.56)',
+                              ]
+                    }
+                    start={{ x: 0.1, y: 0 }}
+                    end={{ x: 0.9, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                />
+                {/* 顶部镜面弧：一条很亮的发丝高光，玻璃才「挺」起来 */}
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={
+                        dark
+                            ? ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']
+                            : ['rgba(255,255,255,0.66)', 'rgba(255,255,255,0)']
+                    }
+                    style={styles.sheen}
+                />
                 <View style={styles.row}>
                     {state.routes.map((route, index) => {
                         const focused = state.index === index;
