@@ -132,17 +132,17 @@ describe('左栏可见高', () => {
     });
 
     it('未量到：按窗口高 − 上下安全区 − 顶栏外框（行高 + 1dp 底边框）− 迷你播放条估，矮窗取矮档', () => {
-        // 780 × 360 是矮窗：顶栏 48 + 1、迷你播放条 52
+        // 780 × 360 是矮窗：顶栏 44 + 1、迷你播放条 52
         expect(
             collectionPaneVisibleHeightFor(undefined, 360, 24, 24, true),
-        ).toBe(211);
+        ).toBe(215);
         expect(
             collectionPaneVisibleHeightFor(undefined, 360, 24, 24, false),
-        ).toBe(263);
-        // 1536 × 576 不是矮窗：顶栏 56 + 1、迷你播放条 64
+        ).toBe(267);
+        // 1536 × 576 不是矮窗：顶栏 48 + 1、迷你播放条 64
         expect(
             collectionPaneVisibleHeightFor(undefined, 576, 24, 24, true),
-        ).toBe(407);
+        ).toBe(415);
     });
 
     /** 分栏区实测高的独立记账：窗口 − 上安全区 − 顶栏（行高 + 1dp 边框）−（迷你播放条 + 下安全区） */
@@ -153,7 +153,7 @@ describe('左栏可见高', () => {
         hasMusicBar: boolean,
     ): number {
         const compact = windowHeight < 480;
-        const appBar = (compact ? 48 : 56) + 1;
+        const appBar = (compact ? 44 : 48) + 1;
         const musicBar = hasMusicBar ? (compact ? 52 : 64) + bottom : 0;
         return windowHeight - top - appBar - musicBar;
     }
@@ -210,7 +210,7 @@ describe('迷你播放条显隐那一帧', () => {
         const panes = (hasMusicBar: boolean) =>
             windowHeight -
             top -
-            ((compact ? 48 : 56) + 1) -
+            ((compact ? 44 : 48) + 1) -
             (hasMusicBar ? (compact ? 52 : 64) + bottom : 0);
         const frame = (
             measured: { height: number; hasMusicBar: boolean },
@@ -262,7 +262,7 @@ describe('迷你播放条显隐那一帧', () => {
 
     it('播放条消失、分栏区还没重新回报：不用旧实测，按估值算', () => {
         const stale = {
-            height: 360 - 24 - (48 + 1) - (52 + 24),
+            height: 360 - 24 - (44 + 1) - (52 + 24),
             hasMusicBar: true,
         };
         const visible = collectionPaneVisibleHeightFor(
@@ -281,7 +281,7 @@ describe('迷你播放条显隐那一帧', () => {
     });
 
     it('播放条出现、分栏区还没重新回报：同样按估值', () => {
-        const stale = { height: 360 - 24 - (48 + 1), hasMusicBar: false };
+        const stale = { height: 360 - 24 - (44 + 1), hasMusicBar: false };
         expect(collectionPaneVisibleHeightFor(stale, 360, 24, 24, true)).toBe(
             collectionPaneVisibleHeightFor(undefined, 360, 24, 24, true),
         );
@@ -438,7 +438,7 @@ describe('左栏尺寸与构图', () => {
             24,
             true,
         );
-        expect(visible).toBe(131);
+        expect(visible).toBe(135);
         const pane = collectionSidePaneFor('phone', 780, visible);
         expect(pane.variant).toBe('toolsFirst');
         expect(playAllBottom(pane)).toBeLessThanOrEqual(visible);
@@ -474,3 +474,5 @@ describe('左栏尺寸与构图', () => {
         expect(collectionSidePaneFor('phone', 1000, 300).coverSize).toBe(120);
     });
 });
+
+

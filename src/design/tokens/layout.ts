@@ -59,18 +59,23 @@ export const layout = {
     listRowMinHeight: 56,
     /** 密集单行列表行的最小视觉高度（dp）：队列这类只有单行文本、需要一屏看更多的场景 */
     listRowDenseMinHeight: 48,
-    /** AppBar 内容行高度（dp，不含顶部安全区，由 AppBar 自吸 insets.top） */
-    appBarHeight: 56,
+    /**
+     * AppBar 内容行高度（dp，不含顶部安全区，由 AppBar 自吸 insets.top）
+     *
+     * 48 → 上下各 8 的呼吸（24 号标题行高约 32）；早先的 56 在竖屏整页上显得头重，
+     * 内容被压低一档。行内最高的子元素是 44 的图标按钮，48 仍兜得住，命中区不变
+     */
+    appBarHeight: 48,
     /**
      * 矮窗（手机横屏）下的 AppBar 内容行高度（dp）
      *
-     * 56 里的上下呼吸留白是按竖屏 780dp 高定的；横屏只有 360dp 时这 12dp 值 1/5 个列表行。
-     * 收到 48 仍高于行内最高的子元素——图标按钮 44，命中区不变；
+     * 竖屏 48 里的上下呼吸留白是按 780dp 高定的；横屏只有 360dp 时这几 dp 值 1/5 个列表行。
+     * 收到 44 正好等于行内最高的子元素——图标按钮 44，命中区不变；
      * 标题不传 lineHeight、走原生字体度量（Android 中文标题实测 25dp —— CJK 字体行距约 1.45×，
      * 拉丁字体只有 1.2× 上下、约 21dp，拿英文标题去量复现不出这个数），两者都恒低于 44，
      * 故约束只有命中区这一条。由 appBarLayout.appBarHeightFor 统一取值
      */
-    appBarCompactHeight: 48,
+    appBarCompactHeight: 44,
     /** 媒体行封面缩略图边长（dp）：MediaRow 方 / 圆封面 */
     mediaThumbnail: 44,
     /**
