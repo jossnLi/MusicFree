@@ -9,8 +9,10 @@
  * tab 壳（Home）与播放页自己就是播放面，不再叠一条
  */
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MiniPlayerDockProvider } from '@/components/layout/miniPlayerDock';
+import { MiniPlayerDockSpaceProvider } from '@/components/layout/miniPlayerDock';
+import { miniPlayerDockSpaceFor } from '@/components/layout/miniPlayerLayout';
 import { useHasCurrentMusic } from '@/core/player';
 import { MusicBar } from '@/widgets/MusicBar';
 
@@ -33,17 +35,19 @@ export function withMiniPlayer({
 }
 
 function MiniPlayerDock({ children }: { children: ReactNode }) {
+    const insets = useSafeAreaInsets();
     // 无当前曲时 MusicBar 自己不渲染，页面也就不必让出底部那一档
     const hasCurrent = useHasCurrentMusic();
+    const dockSpace = hasCurrent ? miniPlayerDockSpaceFor(insets.bottom) : 0;
     return (
-        <MiniPlayerDockProvider value={hasCurrent}>
+        <MiniPlayerDockSpaceProvider value={dockSpace}>
             <View style={styles.root}>
                 <View style={styles.content}>{children}</View>
                 <View style={styles.bar} pointerEvents="box-none">
                     <MusicBar capsule />
                 </View>
             </View>
-        </MiniPlayerDockProvider>
+        </MiniPlayerDockSpaceProvider>
     );
 }
 

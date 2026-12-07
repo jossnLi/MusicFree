@@ -1,11 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { type ReactNode } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
-import {
-    SafeAreaView,
-    useSafeAreaInsets,
-    type Edge,
-} from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import {
     chromeIsDarkAtom,
@@ -15,8 +11,7 @@ import {
 } from '@/design';
 import { colord } from '@/utils/color';
 
-import { useMiniPlayerDock } from './miniPlayerDock';
-import { miniPlayerDockSpaceFor } from './miniPlayerLayout';
+import { useMiniPlayerDockSpace } from './miniPlayerDock';
 import { SubstrateLayer } from './SubstrateLayer';
 import { SubstrateScope } from './SubstrateScope';
 
@@ -70,14 +65,11 @@ export function Screen({
 }: ScreenProps) {
     const colors = useColors();
     const hasThemedBackground = useHasBackgroundLayer();
-    const insets = useSafeAreaInsets();
     // 导航器底部挂着常驻播放条时，底边安全区由那条自己垫，页面不再重复缩一遍；
     // 播放条是压在页面上的浮层，正文只让出它占的那一档——壁纸因此照旧铺到屏幕底，
     // 条下面那一截与页面是同一张底，不会像另起一块底栏那样断开
-    const dockHandlesBottom = useMiniPlayerDock();
-    const dockSpace = dockHandlesBottom
-        ? miniPlayerDockSpaceFor(insets.bottom)
-        : 0;
+    const dockSpace = useMiniPlayerDockSpace();
+    const dockHandlesBottom = dockSpace > 0;
     const resolvedEdges =
         dockHandlesBottom && edges.includes('bottom')
             ? edges.filter(edge => edge !== 'bottom')

@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBar } from '@/components/layout/AppBar';
 import { ContentColumn } from '@/components/layout/ContentColumn';
 import { ImmersiveAppBar } from '@/components/layout/ImmersiveAppBar';
+import { useMiniPlayerDockSpace } from '@/components/layout/miniPlayerDock';
 import { Image } from '@/components/ui/Image';
 import { MediaList } from '@/components/ui/MediaList';
 import { Text } from '@/components/ui/Text';
@@ -109,6 +110,9 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
     // 迷你播放条在场时分栏区止于它上方；缺席时分栏区铺到窗口底，左栏另补底部安全区
     const hasMusicBar = useHasCurrentMusic();
     const paneBottomInset = hasMusicBar ? 0 : insets.bottom;
+    // 播放条占掉的那一档：页面壳把它让掉了，整页封面要自己往下多铺这一档，
+    // 否则条下面露出的是页面底色、与上面的封面断成两块
+    const dockSpace = useMiniPlayerDockSpace();
     // 分栏区实测（只在手机分栏量，连同当时迷你播放条在不在）：左栏构图与封面按它定
     const [panesMeasurement, setPanesMeasurement] =
         useState<PanesMeasurement>();
@@ -394,8 +398,15 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
     return (
         <View style={styles.container}>
             {immersive && backdropArtwork ? (
-                // 整页封面背景：底层近黑幕布 + 模糊封面 + 竖直暗幕，列表与头部都压在它上面
-                <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                // 整页封面背景：底层近黑幕布 + 模糊封面 + 竖直暗幕，列表与头部都压在它上面。
+                // bottom 负出播放条那一档：让位是在页面壳上做的，底图得自己跟着往下铺
+                <View
+                    style={[
+                        StyleSheet.absoluteFill,
+                        dockSpace > 0 ? { bottom: -dockSpace } : null,
+                    ]}
+                    pointerEvents="none"
+                >
                     <View
                         style={[
                             StyleSheet.absoluteFill,
