@@ -1,17 +1,24 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { GlassSurface } from '@/components/ui/GlassSurface';
+import { usePressAnimation } from '@/components/hooks/usePressAnimation';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { player } from '@/core/player';
-import { layout, opacity, space } from '@/design';
+import {
+    borderWidth,
+    layout,
+    pressScale,
+    radius,
+    space,
+    useColors,
+} from '@/design';
 import { useT } from '@/i18n';
 
 import type { MusicItem } from '@/types';
 
-/** 胶囊与圆形工具钮同高，三者成一排（设计稿 74/75/76 的头部动作组） */
-const PILL_HEIGHT = 44;
-const CIRCLE = 44;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface PlayAllBarProps {
     /** 曲目列表：派生曲数 + 全部播放（内部 player.playAll） */
@@ -25,11 +32,12 @@ interface PlayAllBarProps {
 }
 
 /**
- * 全部播放动作组：左端一枚「▶ 播放全部」玻璃胶囊，右端排序 / 批量管理两枚玻璃圆钮
+ * 全部播放动作组：左端实心主色胶囊（▶ 全部播放 · N 首），右端排序 / 批量两枚纯图标钮
  *
- * 首尾分置两端，中间留白——这一行是「主操作 + 两个次操作」的关系，挤成一堆会读成三个同权按钮。
- * 材质走 iOS 26 液态玻璃的齐平档（GlassSurface flush）：只保留一层很薄的雾化底和一条发丝边，
- * 不投影、不画顶部釉光，控件贴着页面，不会翘成三片瓷
+ * 主操作与次操作靠**填充**拉开层级，不再靠材质：胶囊是唯一有色块的一枚，
+ * 两个次要动作只留图标本体（44 命中壳透明，按压才缩放变淡），页面上就少了两片灰瓷，
+ * 一行读起来是「一个大按钮 + 两个安静的工具」而不是三个同权的浮起控件。
+ * 底部一条发丝分割线把头部与曲目列表切开，头部不再直接怼在首行封面上。
  */
 export function PlayAllBar({
     musicList,
@@ -38,71 +46,68 @@ export function PlayAllBar({
     sortDisabled,
 }: PlayAllBarProps) {
     const t = useT();
+    const colors = useColors();
     const count = musicList.length;
-    const a11yCount = t('media.songCount', { count });
+    const songCount = t('media.songCount', { count });
+    const { animatedStyle, onPressIn, onPressOut } = usePressAnimation(
+        pressScale.subtle,
+    );
     return (
-        <View style={styles.row}>
-            <Pressable
-                onPress={() => player.playAll(musicList).catch(() => {})}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('playAllBar.playAll')} ${a11yCount}`}
-                style={({ pressed }) => (pressed ? styles.pressed : null)}
-            >
-                <GlassSurface
-                    flush
-                    style={styles.pill}
-                    contentStyle={styles.pillInner}
+        <View>
+            <View style={styles.row}>
+                <AnimatedPressable
+                    onPress={() => player.playAll(musicList).catch(() => {})}
+                    onPressIn={onPressIn}
+                    onPressOut={onPressOut}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t(
+                        'playAllBar.playAll',
+                    )} ${songCount}`}
+                    style={[
+                        styles.play,
+                        { backgroundColor: colors.primary },
+                        animatedStyle,
+                    ]}
                 >
-                    <Icon name="play" size="sm" color="text" />
-                    <Text
-                        size="lg"
-                        weight="bold"
-                        color="text"
-                        numberOfLines={1}
-                    >
+                    <Icon name="play" size="sm" color="onPrimary" />
+                    <Text size="md" weight="bold" color="onPrimary">
                         {t('playAllBar.playAll')}
                     </Text>
-                </GlassSurface>
-            </Pressable>
-            <View style={styles.tools}>
-                {onSort ? (
-                    <Pressable
-                        onPress={sortDisabled ? undefined : onSort}
-                        disabled={sortDisabled}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('playAllBar.a11y.sort')}
-                        accessibilityState={{ disabled: sortDisabled ?? false }}
-                        style={
-                            sortDisabled
-                                ? styles.disabled
-                                : ({ pressed }) =>
-                                      pressed ? styles.pressed : null
-                        }
+                    {/* 曲数：同一枚胶囊里的次要信息，压一档透明度，不另起一块色 */}
+                    <Text
+                        size="xs"
+                        weight="medium"
+                        color="onPrimary"
+                        style={styles.count}
                     >
-                        <GlassSurface flush style={styles.circle}>
-                            <Icon
-                                name="arrow-up-down"
-                                size="md"
-                                color={sortDisabled ? 'textDisabled' : 'text'}
-                            />
-                        </GlassSurface>
-                    </Pressable>
-                ) : null}
-                {onMultiSelect ? (
-                    <Pressable
-                        onPress={onMultiSelect}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('playAllBar.a11y.batchManage')}
-                        style={({ pressed }) =>
-                            pressed ? styles.pressed : null
-                        }
-                    >
-                        <GlassSurface flush style={styles.circle}>
-                            <Icon name="list-checks" size="md" color="text" />
-                        </GlassSurface>
-                    </Pressable>
-                ) : null}
+                        {songCount}
+                    </Text>
+                </AnimatedPressable>
+                <View style={styles.tools}>
+                    {onSort ? (
+                        <IconButton
+                            icon="arrow-up-down"
+                            tone="textSecondary"
+                            disabled={sortDisabled}
+                            onPress={onSort}
+                            accessibilityLabel={t('playAllBar.a11y.sort')}
+                        />
+                    ) : null}
+                    {onMultiSelect ? (
+                        <IconButton
+                            icon="list-checks"
+                            tone="textSecondary"
+                            onPress={onMultiSelect}
+                            accessibilityLabel={t(
+                                'playAllBar.a11y.batchManage',
+                            )}
+                        />
+                    ) : null}
+                </View>
             </View>
+            <View
+                style={[styles.divider, { backgroundColor: colors.border }]}
+            />
         </View>
     );
 }
@@ -115,29 +120,28 @@ const styles = StyleSheet.create({
         gap: space.md,
         paddingHorizontal: layout.screenGutter,
         paddingTop: space.sm,
-        paddingBottom: space.lg,
+        paddingBottom: space.md,
     },
-    pill: {
-        height: PILL_HEIGHT,
-    },
-    pillInner: {
-        gap: space.sm,
-        paddingHorizontal: space.xl,
-    },
-    /** 右侧两枚工具钮：自己成一簇，与左端主操作分开 */
-    tools: {
+    play: {
+        height: layout.controlHeight.lg,
+        borderRadius: radius.full,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
+        paddingStart: space.xl,
+        paddingEnd: space.lg,
     },
-    circle: {
-        width: CIRCLE,
-        height: CIRCLE,
+    count: {
+        opacity: 0.72,
     },
-    pressed: {
-        opacity: opacity.pressed,
+    /** 两枚工具钮自己成一簇：壳仍是 44 命中，视觉上只有图标 */
+    tools: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
     },
-    disabled: {
-        opacity: opacity.disabled,
+    divider: {
+        height: borderWidth.hairline,
+        marginTop: space.xs,
     },
 });
