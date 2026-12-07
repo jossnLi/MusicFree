@@ -321,16 +321,19 @@ function ControlSlider({
 
 const styles = StyleSheet.create({
     root: {
+        flexGrow: 1,
         paddingHorizontal: layout.screenGutter,
         paddingVertical: space.md,
         gap: space.lg,
     },
     empty: {
+        flexGrow: 1,
         paddingHorizontal: layout.screenGutter,
         // 上下不对称：面板里它是唯一内容，往下坐一点才不贴着 Tabs
         paddingTop: space['2xl'],
         paddingBottom: space.xl,
         alignItems: 'center',
+        justifyContent: 'center',
         gap: space.md,
     },
     emptyText: { textAlign: 'center' },
@@ -352,8 +355,11 @@ const styles = StyleSheet.create({
     },
     thumbImage: { width: THUMB, height: THUMB },
     imageText: { flex: 1, gap: 2 },
-    group: { gap: space.xs },
+    // 两组各吃掉一半余量，再把余量分给组内滑块：页面越高滑块间隙越开，而不是堆在底部留白
+    group: { gap: space.xs, flexGrow: 1 },
     control: {
+        flexGrow: 1,
+        justifyContent: 'center',
         gap: space.xs,
         paddingVertical: space.xs,
     },

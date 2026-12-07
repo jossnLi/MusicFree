@@ -996,12 +996,6 @@
             "background": "Background",
             "color": "Colors"
         },
-        "sheet": {
-            "height": "Panel height",
-            "peek": "Collapsed",
-            "half": "Half screen",
-            "full": "Expanded"
-        },
         "background": {
             "select": "Choose image",
             "replace": "Replace image",

@@ -948,12 +948,6 @@
             "background": "背景",
             "color": "配色"
         },
-        "sheet": {
-            "height": "面板高度",
-            "peek": "收起",
-            "half": "半屏",
-            "full": "展開"
-        },
         "background": {
             "select": "選擇圖片",
             "replace": "更換圖片",

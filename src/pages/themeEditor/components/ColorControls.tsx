@@ -248,9 +248,12 @@ function ColorTile({
 
 const styles = StyleSheet.create({
     root: {
+        flexGrow: 1,
         paddingHorizontal: layout.screenGutter,
         paddingVertical: space.md,
         gap: space.lg,
+        // 色板一屏放不下时这条不生效；放大字体或平板上控件变矮时把余量摊到各段之间
+        justifyContent: 'space-between',
     },
     contrast: {
         flexDirection: 'row',
