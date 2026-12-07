@@ -1,18 +1,25 @@
 /**
- * 液态玻璃表面（iOS 26 风格的一次近似）
+ * 液态玻璃表面
  *
- * 真的液态玻璃只有两条路：iOS 26 的系统材质（`expo-glass-effect` 的 UIGlassEffect），
- * 或者带 AGSL 折射着色器的原生模块（如 `react-native-liquid-glassmorphism`，Android 13+ 才有效果）。
- * 两者都要加原生依赖，本项目不引，这里用已有的 `expo-blur` 叠层近似：
+ * 首选**原生**：`react-native-liquid-glassmorphism`
+ * - Android 13+（API 33）：AGSL 折射着色器——逐帧抓背后的实际画面，模糊 → 增饱和 → 边缘透镜 →
+ *   色散 → 菲涅尔亮边；是真的玻璃，不是叠一层模糊
+ * - Android 12（API 31–32）：`RenderEffect` 真模糊 + tint（没有边缘透镜）
+ * - iOS 26+：系统的 `UIGlassEffect`
  *
- *   模糊底 → 极薄本体色 → 顶部镜面高光 → 底缘内阴影 → 发丝边 → 外侧投影
+ * 没到模糊那一档（Android 11 及以下、web、或原生模块不可用时）退回 `expo-blur` 叠层近似：
+ * 模糊底 → 极薄本体色 → 顶部镜面高光 → 底缘内阴影 → 发丝边 → 外侧投影。
+ * 玻璃「挺不挺」来自边缘高光与厚度，不来自糊得多厉害
  *
- * 玻璃「挺不挺」来自边缘高光与厚度，不来自糊得多厉害。模糊只负责把背后的内容揉成一片，
- * 材质感是那 1px 亮边、一束从顶部斜下的高光、和底缘压暗一档的内阴影撑起来的。
+ * 两种后端对外是同一套 props，调用方（迷你播放条、tab 胶囊）不感知走的是哪条
  */
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+    LiquidGlassView,
+    useGlassSupport,
+} from 'react-native-liquid-glassmorphism';
 
 import { elevation, radius, useColors } from '@/design';
 import { colord } from '@/utils/color';
@@ -21,7 +28,7 @@ import type { ReactNode } from 'react';
 
 /**
  * 材质自身的白与黑：镜面高光、内阴影、边光线是物理量，不随主题语义色走
- * 明暗各一套，跟着背景明暗切换
+ * 明暗各一套，跟着背景明暗切换。只在 expo-blur 后端用得上——原生后端由系统的玻璃自己画
  */
 const BODY_LIGHT = [
     'rgba(255,255,255,0.58)',
@@ -42,6 +49,9 @@ const SHADE_DARK = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.24)'] as const;
 /** 顶部高光带与底部阴影带各占的高度 */
 const SHEEN_HEIGHT = '58%';
 const SHADE_HEIGHT = '42%';
+/** 玻璃上的那一层薄色：暗色偏石墨、亮色偏白，强度刚好压住背后的杂乱 */
+const TINT_DARK = 'rgba(16,16,20,0.22)';
+const TINT_LIGHT = 'rgba(255,255,255,0.18)';
 
 interface GlassSurfaceProps {
     children?: ReactNode;
@@ -49,13 +59,13 @@ interface GlassSurfaceProps {
     style?: StyleProp<ViewStyle>;
     /** 圆角：'pill' = 全圆角，或直接给像素值 */
     cornerRadius?: number | 'pill';
-    /** 模糊强度 0–100；不给时按明暗取 45 / 55 */
+    /** 玻璃强度 0–100；不给时按明暗取 45 / 55 */
     blurIntensity?: number;
     /** 是否投外阴影：浮在内容之上要，嵌在栏里、贴在边上就不要 */
     elevated?: boolean;
 }
 
-/** 一块玻璃：把 children 放在玻璃上面，背景由图层自己模糊 */
+/** 一块玻璃：把 children 放在玻璃上面，背景由玻璃自己吃 */
 export function GlassSurface({
     children,
     style,
@@ -64,18 +74,35 @@ export function GlassSurface({
     elevated = true,
 }: GlassSurfaceProps) {
     const colors = useColors();
+    const support = useGlassSupport();
     const dark = colord(colors.background).isDark();
     const corner = cornerRadius === 'pill' ? radius.full : cornerRadius;
+    const intensity = blurIntensity ?? (dark ? 55 : 45);
+    const shell = [
+        elevated ? [elevation.lg, { shadowColor: colors.shadow }] : null,
+        { borderRadius: corner },
+        style,
+    ];
+
+    // 原生后端：能真模糊就用它（Android 12+ / iOS 15+），折射要 Android 13+
+    if (support.supported && support.supportsBlur) {
+        return (
+            <View style={shell}>
+                <LiquidGlassView
+                    variant="regular"
+                    intensity={intensity}
+                    tintColor={dark ? TINT_DARK : TINT_LIGHT}
+                    borderRadius={corner}
+                    pointerEvents="none"
+                    style={[StyleSheet.absoluteFill, { borderRadius: corner }]}
+                />
+                {children}
+            </View>
+        );
+    }
+
     return (
-        <View
-            style={[
-                elevated
-                    ? [elevation.lg, { shadowColor: colors.shadow }]
-                    : null,
-                { borderRadius: corner },
-                style,
-            ]}
-        >
+        <View style={shell}>
             {/* 材质层：绝对铺满、裁到圆角，触摸一律放行交给上面的内容 */}
             <View
                 pointerEvents="none"
@@ -89,7 +116,7 @@ export function GlassSurface({
                 ]}
             >
                 <BlurView
-                    intensity={blurIntensity ?? (dark ? 55 : 45)}
+                    intensity={intensity}
                     tint={dark ? 'dark' : 'light'}
                     experimentalBlurMethod="dimezisBlurView"
                     style={StyleSheet.absoluteFill}
