@@ -18,8 +18,23 @@ import { MusicBar } from '@/widgets/MusicBar';
 
 import type { ReactNode } from 'react';
 
-/** 不挂播放条的屏：tab 壳内每页已各自挂过；播放页本身就是播放面 */
-const SCREENS_WITHOUT_BAR = new Set(['Home', 'MusicDetail']);
+/**
+ * 不挂播放条的屏
+ *
+ * - `Home`：tab 壳，内部每页各自挂过一条
+ * - `MusicDetail`：播放页本身就是播放面
+ * - `MusicSelection`：多选页底部是批量操作条（下一首播放 / 加到歌单 / 下载），再叠一条播放条会打架
+ * - `ScanSettings` / `PluginManager` / `ThemeEditor`：编辑型页面，底部是保存或密集的调节控件，
+ *   播放条压上来既挡内容也抢操作
+ */
+const SCREENS_WITHOUT_BAR = new Set([
+    'Home',
+    'MusicDetail',
+    'MusicSelection',
+    'ScanSettings',
+    'PluginManager',
+    'ThemeEditor',
+]);
 
 export function withMiniPlayer({
     route,
