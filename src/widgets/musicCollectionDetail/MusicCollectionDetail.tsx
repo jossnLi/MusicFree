@@ -1,4 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAtomValue } from 'jotai';
 import { useCallback, useMemo, useState } from 'react';
 import { StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -11,16 +12,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBar } from '@/components/layout/AppBar';
 import { ContentColumn } from '@/components/layout/ContentColumn';
 import { ImmersiveAppBar } from '@/components/layout/ImmersiveAppBar';
+import { Image } from '@/components/ui/Image';
 import { MediaList } from '@/components/ui/MediaList';
 import { Text } from '@/components/ui/Text';
 import { player, useHasCurrentMusic } from '@/core/player';
-import { chromeIsDarkAtom, space } from '@/design';
+import { chromeIsDarkAtom, coverBackdrop, space, useColors } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useContentGutter } from '@/hooks/useContentColumn';
 import { useLayoutClass } from '@/hooks/useLayoutClass';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
+import { colord } from '@/utils/color';
 import { mediaKey } from '@/utils/media';
+import { firstNonBlank } from '@/utils/text';
 import { useCurrentMusicKey } from '@/widgets/hooks/useCurrentMusicKey';
 import { MusicRow } from '@/widgets/MusicRow';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
@@ -43,8 +47,19 @@ import type { ImmersiveAppBarAction } from '@/components/layout/ImmersiveAppBar'
 import type { MusicItem } from '@/types';
 import type { ActionSheetItem } from '@/widgets/overlays/ActionSheetPanel';
 
-/** source 菜单项 → ActionSheet 行 */
-function toSheetItems(
+/**
+ * 整页封面背景的模糊半径（dp）：封面只当氛围底，任何封面都不该跟正文抢注意力
+ *
+ * 与专辑 / 歌手沉浸页同一个思路（模糊封面 + 竖直暗幕），但这页铺满整屏、行也压在上面，
+ * 所以暗幕比头部那几页更重：中下段接近实底，白字标题与灰字副标题才稳。
+ */
+const BACKDROP_BLUR = 48;
+/** 竖直暗幕的位置分档（四档 alpha 见页内 scrimAt 调用） */
+const BACKDROP_SCRIM_LOCATIONS = [0, 0.22, 0.55, 1] as const;
+/** 整页都是封面：顶栏恒停在封面态、不转实底（实底会把封面盖掉） */
+const APP_BAR_COVER_HEIGHT = 1_000_000;
+
+/** source 菜单项 → ActionSheet 行 */ function toSheetItems(
     actions: readonly CollectionMenuAction[],
 ): ActionSheetItem[] {
     return actions.map(a => ({
@@ -110,6 +125,18 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
     );
     // 平板竖屏：头部 banner 内容线 16 → 32（手机 undefined、styles.banner 原样）
     const gutter = useContentGutter();
+    const colors = useColors();
+    const [failedBackdrop, setFailedBackdrop] = useState<string>();
+    const backdropArtwork = firstNonBlank(header.artwork);
+    // 整页封面：有封面且背景层没加载失败时，页面背景就是这张封面（失败则退回普通底色版式）。
+    // 列表真为空（含加载失败）时也退回普通版式——空态文案吃的是页面主题色，压在封面上会看不见
+    const immersive =
+        backdropArtwork !== undefined &&
+        failedBackdrop !== backdropArtwork &&
+        (listState === 'loading' || musicList.length > 0);
+    // 暗幕四档：同一基色（coverScrim）按纵向分档加浓，保证任何亮度封面上白字都站得住
+    const scrimAt = (alpha: number) =>
+        colord(colors.coverScrim).alpha(alpha).toRgbString();
     // 横屏用普通 AppBar，StatusBar 得自己渲染（页面 Screen 关了 statusBar，原本由 ImmersiveAppBar 承担）
     const chromeIsDark = useAtomValue(chromeIsDarkAtom);
     // 列表底部让出安全区：无播放条时最后一行不被系统手势区遮挡；有播放条时安全区由那条自己垫
@@ -236,9 +263,10 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
                 position={index + 1}
                 onPress={playFrom}
                 onMore={openItemMenu}
+                onCover={immersive}
             />
         ),
-        [playFrom, openItemMenu],
+        [playFrom, openItemMenu, immersive],
     );
 
     const listHeader = (
@@ -247,6 +275,7 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
                 header={header}
                 star={star}
                 onPressDescription={openDescription}
+                immersive={immersive}
             />
             {editDisabledReason ? (
                 <Text
@@ -265,6 +294,7 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
                         onSort={sort ? pickSort : undefined}
                         onMultiSelect={openMultiSelect}
                         sortDisabled={!canEdit}
+                        onCover={immersive}
                     />
                 </ContentColumn>
             ) : null}
@@ -363,6 +393,36 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
 
     return (
         <View style={styles.container}>
+            {immersive && backdropArtwork ? (
+                // 整页封面背景：底层近黑幕布 + 模糊封面 + 竖直暗幕，列表与头部都压在它上面
+                <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                    <View
+                        style={[
+                            StyleSheet.absoluteFill,
+                            { backgroundColor: colors.coverVeil },
+                        ]}
+                    />
+                    <Image
+                        key={backdropArtwork}
+                        source={backdropArtwork}
+                        blurRadius={BACKDROP_BLUR}
+                        transition={0}
+                        pointerEvents="none"
+                        style={[StyleSheet.absoluteFill, styles.backdropArt]}
+                        onError={() => setFailedBackdrop(backdropArtwork)}
+                    />
+                    <LinearGradient
+                        colors={[
+                            scrimAt(0.45),
+                            scrimAt(0.5),
+                            scrimAt(0.68),
+                            scrimAt(0.82),
+                        ]}
+                        locations={BACKDROP_SCRIM_LOCATIONS}
+                        style={StyleSheet.absoluteFill}
+                    />
+                </View>
+            ) : null}
             <MediaList
                 locateCurrent
                 locateKey={currentKey}
@@ -383,7 +443,7 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
             />
             <ImmersiveAppBar
                 scrollY={scrollY}
-                coverHeight={COVER_HEIGHT}
+                coverHeight={immersive ? APP_BAR_COVER_HEIGHT : COVER_HEIGHT}
                 title={header.title}
                 onBack={back.onPress}
                 actions={appBarActions}
@@ -398,6 +458,10 @@ export function MusicCollectionDetail({ source }: MusicCollectionDetailProps) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+    },
+    /** 氛围封面：半透叠在近黑幕布上，压住任何封面的原色，只留一层色雾 */
+    backdropArt: {
+        opacity: coverBackdrop.artOpacity,
     },
     banner: {
         paddingHorizontal: space.lg,

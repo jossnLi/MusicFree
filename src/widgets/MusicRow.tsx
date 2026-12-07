@@ -25,6 +25,8 @@ interface MusicRowProps {
     onPress?: (item: MusicItem) => void;
     /** 长按「更多」处理器；提供则长按打开条目级 ActionSheet（行内不再挂 ⋮） */
     onMore?: (item: MusicItem) => void;
+    /** 沉浸页（整页封面背景）：行文字改封面白字档，否则暗底上看不见 */
+    onCover?: boolean;
 }
 
 /**
@@ -33,7 +35,13 @@ interface MusicRowProps {
  * 与设计稿一致的三条口径：行内不再有平台 Tag 与 ⋮（平台进读屏名，操作走长按），
  * 尾部空间只留给「这首歌多长」或「正在放这首」，当前曲标题与律动标同为主色。
  */
-export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
+export function MusicRow({
+    item,
+    position,
+    onPress,
+    onMore,
+    onCover = false,
+}: MusicRowProps) {
     const t = useT();
     const isCurrent = useIsCurrentMusic(item);
     /**
@@ -75,6 +83,16 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
         .filter(Boolean)
         .join('，');
 
+    // 沉浸页（整页封面）上把行文字整体换到封面白字档；当前曲两档都留强调色
+    const titleColor = isCurrent
+        ? onCover
+            ? 'coverAccent'
+            : 'primary'
+        : onCover
+        ? 'coverText'
+        : 'text';
+    const secondaryColor = onCover ? 'coverTextSecondary' : 'textSecondary';
+
     return (
         <ListItem
             selected={isCurrent}
@@ -88,7 +106,7 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
                             </Text>
                             <Text
                                 size="md"
-                                color="textSecondary"
+                                color={secondaryColor}
                                 numberOfLines={1}
                                 style={styles.positionValue}
                             >
@@ -108,7 +126,7 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
                 <Text
                     size="lg"
                     weight={isCurrent ? 'medium' : 'regular'}
-                    color={isCurrent ? 'primary' : 'text'}
+                    color={titleColor}
                     numberOfLines={1}
                     style={styles.title}
                 >
@@ -116,15 +134,19 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
                 </Text>
             }
             subtitle={
-                <Text size="sm" color="textSecondary" numberOfLines={1}>
+                <Text size="sm" color={secondaryColor} numberOfLines={1}>
                     {subtitle}
                 </Text>
             }
             trailing={
                 isCurrent ? (
-                    <Icon name="audio-lines" size="md" color="primary" />
+                    <Icon
+                        name="audio-lines"
+                        size="md"
+                        color={onCover ? 'coverAccent' : 'primary'}
+                    />
                 ) : duration ? (
-                    <Text size="sm" color="textSecondary" numberOfLines={1}>
+                    <Text size="sm" color={secondaryColor} numberOfLines={1}>
                         {duration}
                     </Text>
                 ) : undefined

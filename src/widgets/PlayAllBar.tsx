@@ -29,6 +29,8 @@ interface PlayAllBarProps {
     onMultiSelect?(): void;
     /** 排序置灰（degraded 只读时） */
     sortDisabled?: boolean;
+    /** 沉浸页（整页封面背景）：次操作图标与分割线换封面档灰 */
+    onCover?: boolean;
 }
 
 /**
@@ -44,9 +46,11 @@ export function PlayAllBar({
     onSort,
     onMultiSelect,
     sortDisabled,
+    onCover = false,
 }: PlayAllBarProps) {
     const t = useT();
     const colors = useColors();
+    const tone = onCover ? 'coverTextSecondary' : 'textSecondary';
     const count = musicList.length;
     const songCount = t('media.songCount', { count });
     const { animatedStyle, onPressIn, onPressOut } = usePressAnimation(
@@ -87,7 +91,7 @@ export function PlayAllBar({
                     {onSort ? (
                         <IconButton
                             icon="arrow-up-down"
-                            tone="textSecondary"
+                            tone={tone}
                             disabled={sortDisabled}
                             onPress={onSort}
                             accessibilityLabel={t('playAllBar.a11y.sort')}
@@ -96,7 +100,7 @@ export function PlayAllBar({
                     {onMultiSelect ? (
                         <IconButton
                             icon="list-checks"
-                            tone="textSecondary"
+                            tone={tone}
                             onPress={onMultiSelect}
                             accessibilityLabel={t(
                                 'playAllBar.a11y.batchManage',
@@ -106,7 +110,14 @@ export function PlayAllBar({
                 </View>
             </View>
             <View
-                style={[styles.divider, { backgroundColor: colors.border }]}
+                style={[
+                    styles.divider,
+                    {
+                        backgroundColor: onCover
+                            ? colors.coverBorder
+                            : colors.border,
+                    },
+                ]}
             />
         </View>
     );
