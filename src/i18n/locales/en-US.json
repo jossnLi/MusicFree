@@ -1002,11 +1002,20 @@
             "background": "Background",
             "color": "Colors"
         },
+        "sheet": {
+            "height": "Panel height",
+            "peek": "Collapsed",
+            "half": "Half screen",
+            "full": "Expanded"
+        },
         "background": {
             "select": "Choose image",
             "replace": "Replace image",
             "remove": "Remove background",
             "empty": "Pick an image to use as the app background",
+            "current": "Current background",
+            "appearance": "Appearance",
+            "layers": "Layering",
             "blur": "Blur",
             "visibility": "Background visibility",
             "surfaceOpacity": "Surface opacity",

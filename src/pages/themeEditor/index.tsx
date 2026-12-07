@@ -1,5 +1,5 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     ScrollView,
     StyleSheet,
@@ -10,22 +10,26 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBar } from '@/components/layout/AppBar';
+import { useMiniPlayerDock } from '@/components/layout/miniPlayerDock';
+import { miniPlayerDockSpaceFor } from '@/components/layout/miniPlayerLayout';
 import { Screen } from '@/components/layout/Screen';
 import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
 import { Tabs } from '@/components/ui/Tabs';
-import { borderWidth, radius, space, useColors } from '@/design';
+import { space } from '@/design';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
 
 import { BackgroundControls } from './components/BackgroundControls';
 import { BackgroundStage } from './components/BackgroundStage';
 import { ColorControls } from './components/ColorControls';
+import { EditorSheet } from './components/EditorSheet';
 import { ThemePreviewSample } from './components/ThemePreviewSample';
 import { useBackgroundEditor } from './hooks/useBackgroundEditor';
 import {
     resolveSourceUri,
     useEditedThemePack,
 } from './hooks/useEditedThemePack';
+import { resolveSheetDetents } from './lib/sheetDetents';
 
 import type { BackgroundShape } from './hooks/useBackgroundEditor';
 
@@ -37,23 +41,16 @@ interface ThemeEditorParams {
 type EditorTab = 'background' | 'color';
 
 /**
- * 面板高度占屏比：定高而非随内容伸缩
- * 切页签、选完图、控件增减都不该让面板上下跳——预览区跟着变高变矮尤其晃眼；
- * 内容多了就在面板内滚动
- */
-const PANEL_HEIGHT_RATIO = 0.5;
-/** 面板高度封顶（dp）：控件就那么多，大屏上再按比例摊只是白占预览区 */
-const PANEL_MAX_HEIGHT = 420;
-
-/**
- * 主题编辑器：整屏坐在正在编辑的背景上，上半是压着样张的预览区，下半是控制面板
+ * 主题编辑器：整屏坐在正在编辑的背景上，上半是压着样张的预览区，下半是可拖拽的控制面板
  *
  * 编辑器把该主题投影为全局主题，故自己的顶栏、面板与滑块就是这套主题的真实样张；
  * 所有改动即时生效、可随时切回其他主题，没有保存与放弃两态。
+ *
+ * 面板不再占一行布局高度，而是浮在预览之上：拖到露头档能多看一眼壁纸，拖到满档腾出整屏放控件。
+ * 样张始终居中在「面板默认半屏」以上的空档里——面板拖动时不跟着上下跳。
  */
 function ThemeEditorScreen() {
     const t = useT();
-    const colors = useColors();
     const back = useBackAction();
     const insets = useSafeAreaInsets();
     const { height: windowHeight } = useWindowDimensions();
@@ -65,6 +62,15 @@ function ThemeEditorScreen() {
     // 先解构：exhaustive-deps 不接受成员表达式作依赖，而 editor 对象每次渲染都换新引用
     const { busy, reshape: commitReshape, settledCommits } = editor;
     const [tab, setTab] = useState<EditorTab>('background');
+    // 栈页底部常驻播放条占了屏底一档：面板抬到它上面，档位也按剩余高度算，
+    // 否则满档会把面板顶到顶栏之上
+    const docked = useMiniPlayerDock();
+    const dockSpace = docked ? miniPlayerDockSpaceFor(insets.bottom) : 0;
+    // 同一组档位要给面板与样张共用：面板据此吸附，样张据此定位在默认半屏之上
+    const detents = useMemo(
+        () => resolveSheetDetents(windowHeight - dockSpace, insets.top),
+        [windowHeight, dockSpace, insets.top],
+    );
 
     const background = pack?.background ?? null;
     // 手势与滑块的实时通道：拖动期间直写 UI 线程，松手才提交给 core
@@ -152,23 +158,13 @@ function ThemeEditorScreen() {
                 title={pack.name || t('themeEditor.title')}
                 leading={back}
             />
-            <View style={styles.stage} pointerEvents="box-none">
+            <View
+                style={[styles.stage, { paddingBottom: detents.half }]}
+                pointerEvents="box-none"
+            >
                 <ThemePreviewSample />
             </View>
-            <View
-                style={[
-                    styles.panel,
-                    {
-                        height: Math.min(
-                            windowHeight * PANEL_HEIGHT_RATIO,
-                            PANEL_MAX_HEIGHT,
-                        ),
-                        paddingBottom: insets.bottom,
-                        backgroundColor: colors.surface,
-                        borderTopColor: colors.border,
-                    },
-                ]}
-            >
+            <EditorSheet detents={detents} bottomOffset={dockSpace}>
                 <Tabs
                     items={[
                         {
@@ -185,6 +181,7 @@ function ThemeEditorScreen() {
                 />
                 <ScrollView
                     style={styles.panelScroll}
+                    contentContainerStyle={styles.panelContent}
                     keyboardShouldPersistTaps="handled"
                 >
                     {tab === 'background' ? (
@@ -204,27 +201,24 @@ function ThemeEditorScreen() {
                         <ColorControls pack={pack} />
                     )}
                 </ScrollView>
-            </View>
+            </EditorSheet>
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    /** 样品陈列区：面板高度固定，这块空档恒定，居中不会随切 tab / 选图上下跳 */
+    /** 样品陈列区：垫掉默认半屏让样张落在面板上方，面板拖动时它不跟着动 */
     stage: {
         flex: 1,
         justifyContent: 'center',
         paddingVertical: space.lg,
     },
-    panel: {
-        borderTopLeftRadius: radius.xl,
-        borderTopRightRadius: radius.xl,
-        borderTopWidth: borderWidth.hairline,
-        overflow: 'hidden',
-    },
     /** 吃掉 Tabs 之外的剩余高度，内容再多也只在这里滚 */
     panelScroll: {
         flex: 1,
+    },
+    panelContent: {
+        paddingBottom: space.xl,
     },
 });
 

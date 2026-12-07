@@ -3,13 +3,17 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSliderPreview } from '@/components/hooks/useSliderPreview';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { Image } from '@/components/ui/Image';
 import { Slider } from '@/components/ui/Slider';
 import { Text } from '@/components/ui/Text';
 import {
+    resolveBackgroundImageUri,
     THEME_BACKGROUND_BLUR_MAX,
     THEME_BACKGROUND_BLUR_MIN,
 } from '@/core/theme';
-import { layout, space } from '@/design';
+import { layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 
 import type { BackgroundShape } from '../hooks/useBackgroundEditor';
@@ -34,9 +38,11 @@ interface BackgroundControlsProps {
 
 const SCALE_MIN = 1;
 const SCALE_MAX = 3;
+/** 缩略图边长（dp）：一块方形预览，够认出是哪张图 */
+const THUMB = 56;
 
 /**
- * 背景控制区：选图 / 移除 + 模糊、缩放、背景可见度、控件不透明度四档
+ * 背景控制区：现状卡片（缩略图 + 换图 / 移除）在上，滑块按「外观」「层次」两组排
  *
  * 可见度与不透明度都不设下限——用户可以让壁纸全裸、也可以让控件全透明；
  * 拿不准时随时可切回内置主题，可逆性替代强制约束。
@@ -54,6 +60,7 @@ function BackgroundControls({
     onLayers,
 }: BackgroundControlsProps) {
     const t = useT();
+    const colors = useColors();
     // 形状类改动要等烘焙落库，滑块先乐观自持，落库后再由 background 校正
     const [blurRadius, setBlurRadius] = useState(background?.blurRadius ?? 0);
     const [scale, setScale] = useState(background?.scale ?? SCALE_MIN);
@@ -81,7 +88,8 @@ function BackgroundControls({
     if (!background) {
         return (
             <View style={styles.empty}>
-                <Text size="sm" color="textSecondary">
+                <Icon name="image" size="3xl" color="textDisabled" />
+                <Text size="sm" color="textSecondary" style={styles.emptyText}>
                     {t('themeEditor.background.empty')}
                 </Text>
                 <Button icon="image" onPress={onPick} loading={busy}>
@@ -91,6 +99,7 @@ function BackgroundControls({
         );
     }
 
+    const thumbnail = resolveBackgroundImageUri(background.sourceFileName);
     const shape = (next: Partial<BackgroundShape>): BackgroundShape => ({
         blurRadius,
         focusX: background.focusX,
@@ -101,108 +110,137 @@ function BackgroundControls({
 
     return (
         <View style={styles.root}>
-            <View style={styles.actions}>
-                <Button
-                    variant="outline"
+            {/* 现状一眼认得出：缩略图 + 两个动作，省掉原来并排两个整宽按钮占的行 */}
+            <View
+                style={[
+                    styles.imageCard,
+                    { backgroundColor: colors.surfaceVariant },
+                ]}
+            >
+                <View
+                    style={[styles.thumb, { backgroundColor: colors.surface }]}
+                >
+                    {thumbnail ? (
+                        <Image
+                            source={thumbnail}
+                            style={styles.thumbImage}
+                            transition={0}
+                        />
+                    ) : (
+                        <Icon name="image" size="md" color="textSecondary" />
+                    )}
+                </View>
+                <View style={styles.imageText}>
+                    <Text numberOfLines={1}>
+                        {t('themeEditor.background.current')}
+                    </Text>
+                    <Text size="sm" color="textSecondary" numberOfLines={2}>
+                        {t('themeEditor.background.positionHint')}
+                    </Text>
+                </View>
+                <IconButton
                     icon="image"
                     onPress={onPick}
                     disabled={busy}
-                    style={styles.action}
-                >
-                    {t('themeEditor.background.replace')}
-                </Button>
-                <Button
-                    variant="outline"
+                    accessibilityLabel={t('themeEditor.background.replace')}
+                />
+                <IconButton
+                    icon="trash-2"
                     tone="danger"
                     onPress={onRemove}
                     disabled={busy}
-                    style={styles.action}
-                >
-                    {t('themeEditor.background.remove')}
-                </Button>
+                    accessibilityLabel={t('themeEditor.background.remove')}
+                />
             </View>
 
-            <ControlSlider
-                label={t('themeEditor.background.blur')}
-                value={blurRadius}
-                min={THEME_BACKGROUND_BLUR_MIN}
-                max={THEME_BACKGROUND_BLUR_MAX}
-                step={1}
-                format={value => String(Math.round(value))}
-                disabled={busy}
-                onChangeEnd={next => {
-                    setBlurRadius(next);
-                    pendingCommit.value = 1;
-                    onReshape(shape({ blurRadius: next }));
-                }}
-            />
-            <ControlSlider
-                label={t('themeEditor.background.scale')}
-                value={scale}
-                min={SCALE_MIN}
-                max={SCALE_MAX}
-                step={0.05}
-                format={value => `${value.toFixed(2)}×`}
-                disabled={busy}
-                onChangeStart={() => {
-                    heldRef.current += 1;
-                    activeInteractions.value += 1;
-                }}
-                onChange={next => {
-                    liveScale.value = next;
-                }}
-                onChangeEnd={next => {
-                    setScale(next);
-                    liveScale.value = next;
-                    // 先接力再释放：中间不能出现两者同时为 0 的窗口
-                    pendingCommit.value = 1;
-                    releaseInteraction(activeInteractions, heldRef);
-                    onReshape(shape({ scale: next }));
-                }}
-                onChangeCancel={() => {
-                    liveScale.value = scale;
-                    releaseInteraction(activeInteractions, heldRef);
-                }}
-            />
-            <ControlSlider
-                label={t('themeEditor.background.visibility')}
-                value={background.visibility}
-                min={0}
-                max={1}
-                step={0.01}
-                format={value => `${Math.round(value * 100)}%`}
-                disabled={busy}
-                onChangeStart={() => {
-                    heldRef.current += 1;
-                    activeInteractions.value += 1;
-                }}
-                onChange={next => {
-                    liveVeil.value = 1 - next;
-                }}
-                onChangeEnd={next => {
-                    liveVeil.value = 1 - next;
-                    releaseInteraction(activeInteractions, heldRef);
-                    onLayers(next, background.surfaceOpacity);
-                }}
-                onChangeCancel={() => {
-                    liveVeil.value = 1 - background.visibility;
-                    releaseInteraction(activeInteractions, heldRef);
-                }}
-            />
-            <ControlSlider
-                label={t('themeEditor.background.surfaceOpacity')}
-                value={background.surfaceOpacity}
-                min={0}
-                max={1}
-                step={0.01}
-                format={value => `${Math.round(value * 100)}%`}
-                disabled={busy}
-                onChangeEnd={next => onLayers(background.visibility, next)}
-            />
+            <View style={styles.group}>
+                <Text size="sm" weight="medium" color="textSecondary">
+                    {t('themeEditor.background.appearance')}
+                </Text>
+                <ControlSlider
+                    label={t('themeEditor.background.blur')}
+                    value={blurRadius}
+                    min={THEME_BACKGROUND_BLUR_MIN}
+                    max={THEME_BACKGROUND_BLUR_MAX}
+                    step={1}
+                    format={value => String(Math.round(value))}
+                    disabled={busy}
+                    onChangeEnd={next => {
+                        setBlurRadius(next);
+                        pendingCommit.value = 1;
+                        onReshape(shape({ blurRadius: next }));
+                    }}
+                />
+                <ControlSlider
+                    label={t('themeEditor.background.scale')}
+                    value={scale}
+                    min={SCALE_MIN}
+                    max={SCALE_MAX}
+                    step={0.05}
+                    format={value => `${value.toFixed(2)}×`}
+                    disabled={busy}
+                    onChangeStart={() => {
+                        heldRef.current += 1;
+                        activeInteractions.value += 1;
+                    }}
+                    onChange={next => {
+                        liveScale.value = next;
+                    }}
+                    onChangeEnd={next => {
+                        setScale(next);
+                        liveScale.value = next;
+                        // 先接力再释放：中间不能出现两者同时为 0 的窗口
+                        pendingCommit.value = 1;
+                        releaseInteraction(activeInteractions, heldRef);
+                        onReshape(shape({ scale: next }));
+                    }}
+                    onChangeCancel={() => {
+                        liveScale.value = scale;
+                        releaseInteraction(activeInteractions, heldRef);
+                    }}
+                />
+            </View>
 
-            <Text size="sm" color="textSecondary">
-                {t('themeEditor.background.positionHint')}
-            </Text>
+            <View style={styles.group}>
+                <Text size="sm" weight="medium" color="textSecondary">
+                    {t('themeEditor.background.layers')}
+                </Text>
+                <ControlSlider
+                    label={t('themeEditor.background.visibility')}
+                    value={background.visibility}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={value => `${Math.round(value * 100)}%`}
+                    disabled={busy}
+                    onChangeStart={() => {
+                        heldRef.current += 1;
+                        activeInteractions.value += 1;
+                    }}
+                    onChange={next => {
+                        liveVeil.value = 1 - next;
+                    }}
+                    onChangeEnd={next => {
+                        liveVeil.value = 1 - next;
+                        releaseInteraction(activeInteractions, heldRef);
+                        onLayers(next, background.surfaceOpacity);
+                    }}
+                    onChangeCancel={() => {
+                        liveVeil.value = 1 - background.visibility;
+                        releaseInteraction(activeInteractions, heldRef);
+                    }}
+                />
+                <ControlSlider
+                    label={t('themeEditor.background.surfaceOpacity')}
+                    value={background.surfaceOpacity}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    format={value => `${Math.round(value * 100)}%`}
+                    disabled={busy}
+                    onChangeEnd={next => onLayers(background.visibility, next)}
+                />
+            </View>
         </View>
     );
 }
@@ -285,7 +323,7 @@ const styles = StyleSheet.create({
     root: {
         paddingHorizontal: layout.screenGutter,
         paddingVertical: space.md,
-        gap: space.sm,
+        gap: space.lg,
     },
     empty: {
         paddingHorizontal: layout.screenGutter,
@@ -295,11 +333,26 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: space.md,
     },
-    actions: {
+    emptyText: { textAlign: 'center' },
+    imageCard: {
         flexDirection: 'row',
+        alignItems: 'center',
         gap: space.sm,
+        padding: space.sm,
+        paddingRight: space.xs,
+        borderRadius: radius.md,
     },
-    action: { flex: 1 },
+    thumb: {
+        width: THUMB,
+        height: THUMB,
+        borderRadius: radius.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+    },
+    thumbImage: { width: THUMB, height: THUMB },
+    imageText: { flex: 1, gap: 2 },
+    group: { gap: space.xs },
     control: {
         gap: space.xs,
         paddingVertical: space.xs,

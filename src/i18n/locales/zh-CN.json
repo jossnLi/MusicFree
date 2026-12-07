@@ -954,11 +954,20 @@
             "background": "背景",
             "color": "配色"
         },
+        "sheet": {
+            "height": "面板高度",
+            "peek": "收起",
+            "half": "半屏",
+            "full": "展开"
+        },
         "background": {
             "select": "选择图片",
             "replace": "更换图片",
             "remove": "移除背景",
             "empty": "选一张图片作为全局背景",
+            "current": "当前背景",
+            "appearance": "外观",
+            "layers": "层次",
             "blur": "模糊",
             "visibility": "背景可见度",
             "surfaceOpacity": "控件不透明度",

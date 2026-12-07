@@ -10,6 +10,7 @@ import { theme, THEME_OPAQUE_COLOR_ROLES } from '@/core/theme';
 import {
     borderWidth,
     layout,
+    opacity,
     radius,
     resolveThemeColors,
     space,
@@ -23,6 +24,7 @@ import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
 
 import { COLOR_ROLE_GROUPS } from '../lib/colorRoleGroups';
 
+import type { ColorRoleGroup } from '../lib/colorRoleGroups';
 import type { ThemeColorRole, ThemePack } from '@/core/theme';
 
 interface ColorControlsProps {
@@ -31,15 +33,18 @@ interface ColorControlsProps {
 
 /** 正文与基底对比度低于此值就在体检行提示；只提示，不拦截提交 */
 const LOW_CONTRAST = 4.5;
+/** 色块高度（dp）：两列并排时一眼扫得完，也不必滚太久 */
+const CHIP = 44;
 
 /**
- * 配色控制区：主要角色常驻，状态色与派生角色收进「高级」
+ * 配色控制区：主要角色以两列色板常驻，状态色与派生角色收进「高级」
  *
- * 改色即时写入并全局生效——编辑器自身就是样张。派生角色未被写入时显示「自动」，
- * 写入即视为解锁手动，点「自动」按钮可退回派生。
+ * 改色即时写入并全局生效——编辑器自身就是样张。色块点开取色器，
+ * 被手动改过的角色在标签旁多一个「自动」，点它退回派生值。
  */
 function ColorControls({ pack }: ColorControlsProps) {
     const t = useT();
+    const colors = useColors();
     const [advanced, setAdvanced] = useState(false);
     // 展示的是这套主题解析后的实际取值（含派生结果），不是原始覆盖表
     const resolved = resolveThemeColors(pack.scheme, pack.colors, null);
@@ -69,37 +74,41 @@ function ColorControls({ pack }: ColorControlsProps) {
         });
     };
 
+    const [main, ...extras] = COLOR_ROLE_GROUPS;
+    const renderGroup = (group: ColorRoleGroup, title: string) => (
+        <View key={group.key} style={styles.group}>
+            <Text size="sm" weight="medium" color="textSecondary">
+                {title}
+            </Text>
+            <View style={styles.grid}>
+                {group.roles.map(role => (
+                    <ColorTile
+                        key={role}
+                        label={t(`themeEditor.color.role.${role}`)}
+                        color={resolved[role]}
+                        overridden={pack.colors[role] !== undefined}
+                        onPress={() => openPicker(role)}
+                        onClear={() => setColor(role, null)}
+                    />
+                ))}
+            </View>
+        </View>
+    );
+
     return (
         <View style={styles.root}>
             <ContrastHint />
-            {COLOR_ROLE_GROUPS.map(group =>
-                group.key === 'main' || advanced ? (
-                    <View key={group.key} style={styles.group}>
-                        {group.key === 'main' ? null : (
-                            <Text size="sm" color="textSecondary">
-                                {t(`themeEditor.color.${group.key}`)}
-                            </Text>
-                        )}
-                        {group.roles.map(role => (
-                            <ColorRow
-                                key={role}
-                                label={t(`themeEditor.color.role.${role}`)}
-                                color={resolved[role]}
-                                overridden={pack.colors[role] !== undefined}
-                                onPress={() => openPicker(role)}
-                                onClear={() => setColor(role, null)}
-                            />
-                        ))}
-                    </View>
-                ) : null,
-            )}
+            {main ? renderGroup(main, t('themeEditor.color.main')) : null}
 
             <Pressable
                 onPress={() => setAdvanced(current => !current)}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: advanced }}
                 accessibilityLabel={t('themeEditor.color.advanced')}
-                style={styles.advanced}
+                style={({ pressed }) => [
+                    styles.advanced,
+                    pressed && { opacity: opacity.pressed },
+                ]}
             >
                 <Text size="sm" weight="medium" color="primary">
                     {t('themeEditor.color.advanced')}
@@ -111,7 +120,18 @@ function ColorControls({ pack }: ColorControlsProps) {
                 />
             </Pressable>
 
-            <View style={styles.switchRow}>
+            {advanced
+                ? extras.map(group =>
+                      renderGroup(group, t(`themeEditor.color.${group.key}`)),
+                  )
+                : null}
+
+            <View
+                style={[
+                    styles.switchCard,
+                    { backgroundColor: colors.surfaceVariant },
+                ]}
+            >
                 <View style={styles.switchText}>
                     <Text>{t('themeEditor.autoContrast')}</Text>
                     <Text size="sm" color="textSecondary">
@@ -137,11 +157,23 @@ function ColorControls({ pack }: ColorControlsProps) {
 /** 正文对比度体检：只报数与「偏低」，不阻止任何配置 */
 function ContrastHint() {
     const t = useT();
+    const colors = useColors();
     const contrast = useAtomValue(substrateTextContrastAtom);
     const low = contrast < LOW_CONTRAST;
     return (
-        <View style={styles.contrast}>
-            <Text size="sm" color="textSecondary">
+        <View
+            style={[
+                styles.contrast,
+                { backgroundColor: colors.surfaceVariant },
+            ]}
+        >
+            <View
+                style={[
+                    styles.dot,
+                    { backgroundColor: low ? colors.warning : colors.success },
+                ]}
+            />
+            <Text size="sm" color="textSecondary" style={styles.contrastTitle}>
                 {t('themeEditor.contrast.title')}
             </Text>
             <Text size="sm" weight="medium" color={low ? 'warning' : 'success'}>
@@ -154,8 +186,11 @@ function ContrastHint() {
     );
 }
 
-/** 单个角色行：色块 + 覆盖态的「自动」回退键 */
-function ColorRow({
+/**
+ * 单个色板：整块颜色可点开取色器，标签与「自动」在色块下方
+ * 「自动」是与色块并列的独立可点区域——不套在色块里，读屏与触摸都不打架
+ */
+function ColorTile({
     label,
     color,
     overridden,
@@ -171,67 +206,83 @@ function ColorRow({
     const t = useT();
     const colors = useColors();
     return (
-        <Pressable
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={t('themeEditor.a11y.editColorRole', {
-                role: label,
-                color: colord(color).toHex().toUpperCase(),
-            })}
-            style={styles.row}
-        >
-            <Text style={styles.rowLabel} numberOfLines={1}>
-                {label}
-            </Text>
-            {overridden ? (
-                <Pressable
-                    onPress={onClear}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${label} ${t(
-                        'themeEditor.color.auto',
-                    )}`}
-                    hitSlop={space.sm}
-                >
-                    <Text size="sm" color="primary">
-                        {t('themeEditor.color.auto')}
-                    </Text>
-                </Pressable>
-            ) : null}
-            <View
-                style={[
-                    styles.swatch,
+        <View style={styles.tile}>
+            <Pressable
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityLabel={t('themeEditor.a11y.editColorRole', {
+                    role: label,
+                    color: colord(color).toHex().toUpperCase(),
+                })}
+                style={({ pressed }) => [
+                    styles.chip,
                     {
                         backgroundColor: color,
                         borderColor: colors.border,
                     },
+                    pressed && { opacity: opacity.pressed },
                 ]}
             />
-        </Pressable>
+            <View style={styles.tileLabelRow}>
+                <Text size="sm" numberOfLines={1} style={styles.tileLabel}>
+                    {label}
+                </Text>
+                {overridden ? (
+                    <Pressable
+                        onPress={onClear}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${label} ${t(
+                            'themeEditor.color.auto',
+                        )}`}
+                        hitSlop={space.sm}
+                    >
+                        <Text size="sm" color="primary">
+                            {t('themeEditor.color.auto')}
+                        </Text>
+                    </Pressable>
+                ) : null}
+            </View>
+        </View>
     );
 }
-
-const SWATCH = 24;
 
 const styles = StyleSheet.create({
     root: {
         paddingHorizontal: layout.screenGutter,
         paddingVertical: space.md,
-        gap: space.md,
+        gap: space.lg,
     },
-    group: { gap: space.xs },
-    row: {
+    contrast: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
-        minHeight: layout.hitTarget,
+        paddingHorizontal: space.md,
+        minHeight: layout.controlHeight.sm,
+        borderRadius: radius.md,
     },
-    rowLabel: { flex: 1 },
-    swatch: {
-        width: SWATCH,
-        height: SWATCH,
-        borderRadius: radius.full,
+    dot: { width: 8, height: 8, borderRadius: radius.full },
+    contrastTitle: { flex: 1 },
+    group: { gap: space.sm },
+    grid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        rowGap: space.md,
+    },
+    /** 两列：48% + 48% 留 4% 中缝 */
+    tile: { width: '48%', gap: space.xs },
+    chip: {
+        height: CHIP,
+        borderRadius: radius.md,
         borderWidth: borderWidth.hairline,
     },
+    tileLabelRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
+        minHeight: 20,
+    },
+    tileLabel: { flexShrink: 1 },
     advanced: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -239,17 +290,13 @@ const styles = StyleSheet.create({
         gap: space.xs,
         minHeight: layout.hitTarget,
     },
-    contrast: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: space.sm,
-    },
-    switchRow: {
+    switchCard: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.sm,
-        minHeight: layout.hitTarget,
+        paddingHorizontal: space.md,
+        paddingVertical: space.sm,
+        borderRadius: radius.md,
     },
     switchText: { flex: 1, gap: 2 },
 });

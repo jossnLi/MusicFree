@@ -954,11 +954,20 @@
             "background": "背景",
             "color": "配色"
         },
+        "sheet": {
+            "height": "面板高度",
+            "peek": "收起",
+            "half": "半屏",
+            "full": "展開"
+        },
         "background": {
             "select": "選擇圖片",
             "replace": "更換圖片",
             "remove": "移除背景",
             "empty": "選一張圖片作為全域背景",
+            "current": "目前背景",
+            "appearance": "外觀",
+            "layers": "層次",
             "blur": "模糊",
             "visibility": "背景可見度",
             "surfaceOpacity": "控制項不透明度",
