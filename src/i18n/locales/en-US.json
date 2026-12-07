@@ -992,12 +992,6 @@
     },
     "themeEditor": {
         "title": "Edit theme",
-        "sample": {
-            "card": "Sample card",
-            "title": "Sample song",
-            "artist": "Sample artist",
-            "playing": "Now playing"
-        },
         "tab": {
             "background": "Background",
             "color": "Colors"

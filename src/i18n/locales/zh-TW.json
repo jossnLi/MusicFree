@@ -944,12 +944,6 @@
     },
     "themeEditor": {
         "title": "編輯主題",
-        "sample": {
-            "card": "範例卡片",
-            "title": "範例歌曲",
-            "artist": "範例歌手",
-            "playing": "正在播放"
-        },
         "tab": {
             "background": "背景",
             "color": "配色"

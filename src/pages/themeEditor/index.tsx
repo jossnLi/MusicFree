@@ -1,11 +1,6 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-    ScrollView,
-    StyleSheet,
-    useWindowDimensions,
-    View,
-} from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +18,6 @@ import { BackgroundControls } from './components/BackgroundControls';
 import { BackgroundStage } from './components/BackgroundStage';
 import { ColorControls } from './components/ColorControls';
 import { EditorSheet } from './components/EditorSheet';
-import { ThemePreviewSample } from './components/ThemePreviewSample';
 import { useBackgroundEditor } from './hooks/useBackgroundEditor';
 import {
     resolveSourceUri,
@@ -41,13 +35,13 @@ interface ThemeEditorParams {
 type EditorTab = 'background' | 'color';
 
 /**
- * 主题编辑器：整屏坐在正在编辑的背景上，上半是压着样张的预览区，下半是可拖拽的控制面板
+ * 主题编辑器：整屏坐在正在编辑的背景上，下半是可拖拽的控制面板
  *
- * 编辑器把该主题投影为全局主题，故自己的顶栏、面板与滑块就是这套主题的真实样张；
+ * 编辑器把该主题投影为全局主题，故自己的顶栏与面板就是这套主题的真实样张；
  * 所有改动即时生效、可随时切回其他主题，没有保存与放弃两态。
  *
- * 面板不再占一行布局高度，而是浮在预览之上：拖到露头档能多看一眼壁纸，拖到满档腾出整屏放控件。
- * 样张始终居中在「面板默认半屏」以上的空档里——面板拖动时不跟着上下跳。
+ * 背景之上不再摆装饰样张，露出的就是壁纸本身——改模糊、缩放、可见度时看到的就是结果。
+ * 面板不占一行布局高度，而是浮在壁纸上：拖到露头档能多看一眼壁纸，拖到满档腾出整屏放控件。
  */
 function ThemeEditorScreen() {
     const t = useT();
@@ -66,7 +60,7 @@ function ThemeEditorScreen() {
     // 否则满档会把面板顶到顶栏之上
     const docked = useMiniPlayerDock();
     const dockSpace = docked ? miniPlayerDockSpaceFor(insets.bottom) : 0;
-    // 同一组档位要给面板与样张共用：面板据此吸附，样张据此定位在默认半屏之上
+    // 档位按去掉播放条之后的可用高度算：露头档只留把手与页签，满档停到顶栏下方
     const detents = useMemo(
         () => resolveSheetDetents(windowHeight - dockSpace, insets.top),
         [windowHeight, dockSpace, insets.top],
@@ -158,12 +152,6 @@ function ThemeEditorScreen() {
                 title={pack.name || t('themeEditor.title')}
                 leading={back}
             />
-            <View
-                style={[styles.stage, { paddingBottom: detents.half }]}
-                pointerEvents="box-none"
-            >
-                <ThemePreviewSample />
-            </View>
             <EditorSheet detents={detents} bottomOffset={dockSpace}>
                 <Tabs
                     items={[
@@ -207,12 +195,6 @@ function ThemeEditorScreen() {
 }
 
 const styles = StyleSheet.create({
-    /** 样品陈列区：垫掉默认半屏让样张落在面板上方，面板拖动时它不跟着动 */
-    stage: {
-        flex: 1,
-        justifyContent: 'center',
-        paddingVertical: space.lg,
-    },
     /** 吃掉 Tabs 之外的剩余高度，内容再多也只在这里滚 */
     panelScroll: {
         flex: 1,
